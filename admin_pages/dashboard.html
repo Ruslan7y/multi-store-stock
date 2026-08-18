@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Şıkı Stok — Dashboard</title>
+<link rel="stylesheet" href="admin.css">
+<style>
+.activity-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+}
+.activity-item:last-child { border-bottom: none; }
+.activity-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    margin-top: 5px; flex-shrink: 0;
+}
+.activity-dot.sale  { background: var(--green); }
+.activity-dot.stock { background: var(--teal); }
+.activity-dot.warn  { background: var(--amber); }
+.activity-time { font-size: 0.72rem; color: var(--text3); margin-top: 2px; }
+
+.low-stock-bar {
+    height: 6px; border-radius: 99px;
+    background: var(--surface2); overflow: hidden; margin-top: 6px;
+}
+.low-stock-fill {
+    height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, var(--red), var(--amber));
+    transition: width 0.8s ease;
+}
+
+.chart-wrap { height: 160px; position: relative; overflow: hidden; }
+.chart-svg { width: 100%; height: 100%; }
+
+.store-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 8px;
+    background: var(--surface2); border: 1px solid var(--border);
+    font-size: 0.8rem; color: var(--text2); cursor: pointer;
+    transition: all 0.2s;
+}
+.store-chip:hover, .store-chip.active {
+    background: var(--teal-glow); border-color: var(--teal);
+    color: var(--teal-l);
+}
+</style>
+</head>
+<body>
+<div class="admin-layout">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-icon">🏪</div>
+        <div>
+            <div class="logo-text">Şıkı</div>
+            <div class="logo-sub">Stok Sistemi</div>
+        </div>
+    </div>
+
+    <nav class="sidebar-nav">
+        <div class="nav-group-label">Genel</div>
+        <a class="nav-item active" href="dashboard.html">
+            <span class="nav-icon">📊</span> Dashboard
+        </a>
+
+        <div class="nav-group-label">Yönetim</div>
+        <a class="nav-item" href="stores.html">
+            <span class="nav-icon">🏬</span> Mağazalar
+        </a>
+        <a class="nav-item" href="employees.html">
+            <span class="nav-icon">👥</span> Çalışanlar
+        </a>
+        <a class="nav-item" href="shifts.html">
+            <span class="nav-icon">🕐</span> Puantaj
+        </a>
+
+        <div class="nav-group-label">Stok</div>
+        <a class="nav-item" href="products.html">
+            <span class="nav-icon">📦</span> Ürünler
+        </a>
+        <a class="nav-item" href="stock.html">
+            <span class="nav-icon">🗄️</span> Stok Takip
+            <span class="nav-badge" id="low-badge" style="display:none">!</span>
+        </a>
+        <a class="nav-item" href="categories.html">
+            <span class="nav-icon">🏷️</span> Kategoriler
+        </a>
+
+        <div class="nav-group-label">Satış</div>
+        <a class="nav-item" href="sales.html">
+            <span class="nav-icon">💰</span> Satışlar
+        </a>
+        <a class="nav-item" href="reports.html">
+            <span class="nav-icon">📈</span> Raporlar
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        <div class="user-card" onclick="logout()">
+            <div class="user-avatar" id="sidebar-avatar">A</div>
+            <div class="user-info">
+                <div class="user-name" id="sidebar-username">Admin</div>
+                <div class="user-role" id="sidebar-role">admin</div>
+            </div>
+            <span style="margin-left:auto;color:var(--text3);font-size:12px">⏻</span>
+        </div>
+    </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main-content">
+    <div class="topbar">
+        <div class="topbar-title">Dashboard</div>
+        <div class="topbar-actions">
+            <div id="clock" style="font-size:0.82rem;color:var(--text3);font-family:'Syne',sans-serif"></div>
+            <button class="btn btn-amber btn-sm" onclick="window.location.href='sales.html'">
+                + Yeni Satış
+            </button>
+        </div>
+    </div>
+
+    <div class="page-body">
+
+        <!-- STAT KARTLARI -->
+        <div class="grid-4 mb-4">
+            <div class="stat-card teal">
+                <div class="stat-icon">💰</div>
+                <div class="stat-value" id="stat-revenue">—</div>
+                <div class="stat-label">Bugünkü Ciro</div>
+                <div class="stat-change up" id="stat-revenue-sub">Yükleniyor...</div>
+            </div>
+            <div class="stat-card amber">
+                <div class="stat-icon">🧾</div>
+                <div class="stat-value" id="stat-sales">—</div>
+                <div class="stat-label">Bugünkü Satış</div>
+                <div class="stat-change" id="stat-sales-sub">işlem</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-icon">👷</div>
+                <div class="stat-value" id="stat-shifts">—</div>
+                <div class="stat-label">Aktif Vardiya</div>
+                <div class="stat-change" style="color:var(--text3)">şu an çalışan</div>
+            </div>
+            <div class="stat-card red">
+                <div class="stat-icon">⚠️</div>
+                <div class="stat-value" id="stat-lowstock">—</div>
+                <div class="stat-label">Düşük Stok</div>
+                <div class="stat-change down" id="stat-low-sub">ürün kritik seviyede</div>
+            </div>
+        </div>
+
+        <!-- İKİ SÜTUN -->
+        <div class="grid-2 mb-4">
+
+            <!-- Haftalık satış grafiği -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">📈 Haftalık Satışlar</span>
+                    <span style="font-size:0.75rem;color:var(--text3)">Son 7 gün</span>
+                </div>
+                <div class="card-body">
+                    <div class="chart-wrap">
+                        <svg class="chart-svg" id="weekChart"></svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Son aktiviteler -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">🕐 Son Aktiviteler</span>
+                    <a href="sales.html" style="font-size:0.75rem;color:var(--teal);text-decoration:none">Tümü →</a>
+                </div>
+                <div class="card-body" id="activity-list">
+                    <div class="empty-state" style="padding:30px">
+                        <div class="spinner"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- İKİ SÜTUN ALT -->
+        <div class="grid-2">
+
+            <!-- Düşük stok uyarıları -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">⚠️ Kritik Stok Uyarıları</span>
+                    <a href="stock.html" style="font-size:0.75rem;color:var(--teal);text-decoration:none">Tümü →</a>
+                </div>
+                <div class="card-body" id="low-stock-list">
+                    <div class="empty-state" style="padding:30px">
+                        <div class="spinner"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mağazalar özeti -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">🏬 Mağaza Özeti</span>
+                    <a href="stores.html" style="font-size:0.75rem;color:var(--teal);text-decoration:none">Yönet →</a>
+                </div>
+                <div class="card-body" id="store-summary">
+                    <div class="empty-state" style="padding:30px">
+                        <div class="spinner"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+</div>
+
+<script src="admin.js"></script>
+<script>
+// Saat
+function updateClock() {
+    document.getElementById('clock').textContent =
+        new Date().toLocaleString('tr-TR', { weekday:'short', day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+}
+updateClock(); setInterval(updateClock, 1000);
+
+// Dashboard verileri yükle
+async function loadDashboard() {
+    try {
+        const d = await get('/api/dashboard');
+        document.getElementById('stat-revenue').textContent   = '₺' + fmt(d.today_revenue);
+        document.getElementById('stat-sales').textContent     = d.today_sales;
+        document.getElementById('stat-shifts').textContent    = d.active_shifts;
+        document.getElementById('stat-lowstock').textContent  = d.low_stock_count;
+        if (d.low_stock_count > 0) {
+            document.getElementById('low-badge').style.display = '';
+            document.getElementById('low-badge').textContent   = d.low_stock_count;
+        }
+    } catch(e) { console.error(e); }
+}
+
+// Haftalık grafik
+async function loadWeekChart() {
+    try {
+        const sales = await get('/api/sales?date_from=' + nDaysAgo(7) + '&date_to=' + today());
+        // Günlere göre grupla
+        const days = {};
+        for (let i = 6; i >= 0; i--) {
+            const d = nDaysAgo(i);
+            days[d] = 0;
+        }
+        sales.forEach(s => {
+            const d = s.sale_date?.split('T')[0];
+            if (days[d] !== undefined) days[d] += parseFloat(s.total);
+        });
+
+        const labels = Object.keys(days);
+        const values = Object.values(days);
+        const max    = Math.max(...values, 1);
+        const svg    = document.getElementById('weekChart');
+        const W = svg.clientWidth || 400, H = 150;
+        const pad = 30, barW = (W - pad*2) / labels.length * 0.6;
+        const gap  = (W - pad*2) / labels.length;
+
+        let html = '';
+        labels.forEach((lbl, i) => {
+            const x   = pad + i * gap + gap/2;
+            const barH= (values[i]/max) * (H - 40);
+            const y   = H - 20 - barH;
+            const isToday = lbl === today();
+            const color = isToday ? 'var(--amber)' : 'var(--teal)';
+            html += `<rect x="${x - barW/2}" y="${y}" width="${barW}" height="${barH}"
+                          rx="4" fill="${color}" opacity="${isToday?1:0.6}"/>`;
+            html += `<text x="${x}" y="${H - 4}" text-anchor="middle"
+                          font-size="9" fill="var(--text3)">${new Date(lbl+'T12:00:00').toLocaleDateString('tr-TR',{weekday:'short'})}</text>`;
+            if (values[i] > 0)
+                html += `<text x="${x}" y="${y - 4}" text-anchor="middle"
+                              font-size="8" fill="${color}">₺${Math.round(values[i])}</text>`;
+        });
+        svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+        svg.innerHTML = html;
+    } catch(e) {}
+}
+
+// Son aktiviteler
+async function loadActivity() {
+    try {
+        const sales = await get('/api/sales?date_from=' + today());
+        const el = document.getElementById('activity-list');
+        if (!sales.length) {
+            el.innerHTML = '<div class="empty-state"><div class="empty-icon">💤</div><p>Bugün henüz aktivite yok</p></div>';
+            return;
+        }
+        el.innerHTML = sales.slice(0,8).map(s => `
+            <div class="activity-item">
+                <div class="activity-dot sale"></div>
+                <div style="flex:1">
+                    <div style="font-size:0.83rem;color:var(--text)">
+                        <strong>₺${fmt(s.total)}</strong> satış — ${s.branch_name || '—'}
+                    </div>
+                    <div class="activity-time">${fmtDateTime(s.sale_date)} · ${s.cashier_name || 'Kasiyer'}</div>
+                </div>
+                <span class="badge ${s.payment_type==='kart'?'badge-blue':'badge-green'}">${s.payment_type||'nakit'}</span>
+            </div>`).join('');
+    } catch(e) {}
+}
+
+// Kritik stok
+async function loadLowStock() {
+    try {
+        const items = await get('/api/stock?low_stock=1');
+        const el = document.getElementById('low-stock-list');
+        if (!items.length) {
+            el.innerHTML = '<div class="empty-state"><div class="empty-icon">✅</div><p>Tüm stoklar yeterli</p></div>';
+            return;
+        }
+        el.innerHTML = items.slice(0,6).map(s => `
+            <div style="margin-bottom:12px">
+                <div class="flex justify-between items-center">
+                    <span style="font-size:0.83rem;color:var(--text)">${s.product_name}</span>
+                    <span class="badge badge-red">${fmt(s.current_stock,0)} ${s.unit}</span>
+                </div>
+                <div style="font-size:0.72rem;color:var(--text3);margin-top:2px">${s.branch_name} · Min: ${s.min_stock}</div>
+                <div class="low-stock-bar"><div class="low-stock-fill" style="width:${Math.min(100, s.current_stock/s.min_stock*100)||5}%"></div></div>
+            </div>`).join('');
+    } catch(e) {}
+}
+
+// Mağaza özeti
+async function loadStores() {
+    try {
+        const stores = await get('/api/stores');
+        const el = document.getElementById('store-summary');
+        if (!stores.length) {
+            el.innerHTML = '<div class="empty-state"><div class="empty-icon">🏬</div><p>Henüz mağaza yok</p><a href="stores.html" class="btn btn-primary btn-sm" style="margin-top:12px">Mağaza Ekle</a></div>';
+            return;
+        }
+        el.innerHTML = stores.map(s => `
+            <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
+                <div style="width:36px;height:36px;border-radius:9px;background:var(--teal-glow);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">🏬</div>
+                <div style="flex:1">
+                    <div style="font-size:0.85rem;font-weight:600;color:var(--text)">${s.store_name}</div>
+                    <div style="font-size:0.72rem;color:var(--text3)">${s.category||'—'} · ${s.branch_count||0} şube · ${s.employee_count||0} çalışan</div>
+                </div>
+                <span class="badge ${s.is_active?'badge-green':'badge-gray'}">${s.is_active?'Aktif':'Pasif'}</span>
+            </div>`).join('');
+    } catch(e) {}
+}
+
+// Yardımcılar
+function today() { return new Date().toISOString().split('T')[0]; }
+function nDaysAgo(n) {
+    const d = new Date(); d.setDate(d.getDate()-n);
+    return d.toISOString().split('T')[0];
+}
+
+// Hepsini yükle
+loadDashboard();
+loadWeekChart();
+loadActivity();
+loadLowStock();
+loadStores();
+// Her 60 sn güncelle
+setInterval(() => { loadDashboard(); loadActivity(); }, 60000);
+</script>
+</body>
+</html>

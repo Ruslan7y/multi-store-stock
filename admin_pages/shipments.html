@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Şıkı — Sevkiyat Yönetimi</title>
+<link rel="stylesheet" href="admin.css">
+<style>
+.ship-status-bar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+.ship-status-btn { padding:6px 14px; border-radius:99px; font-size:0.78rem; font-weight:600; cursor:pointer; border:1px solid var(--border); background:var(--surface); color:var(--text2); transition:all 0.2s; }
+.ship-status-btn.active { background:var(--teal-glow); border-color:var(--teal); color:var(--teal-l); }
+.timeline-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; margin-top:4px; }
+.scan-live { animation: scanPulse 1.5s infinite; }
+@keyframes scanPulse { 0%,100%{box-shadow:0 0 0 0 rgba(42,157,143,0.5)} 50%{box-shadow:0 0 0 8px rgba(42,157,143,0)} }
+</style>
+</head>
+<body>
+<div class="admin-layout">
+<aside class="sidebar">
+    <div class="sidebar-logo"><div class="logo-icon">🏪</div><div><div class="logo-text">Şıkı</div><div class="logo-sub">Stok Sistemi</div></div></div>
+    <nav class="sidebar-nav">
+        <div class="nav-group-label">Genel</div>
+        <a class="nav-item" href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+        <div class="nav-group-label">Yönetim</div>
+        <a class="nav-item" href="stores.html"><span class="nav-icon">🏬</span> Mağazalar</a>
+        <a class="nav-item" href="employees.html"><span class="nav-icon">👥</span> Çalışanlar</a>
+        <a class="nav-item" href="shifts.html"><span class="nav-icon">🕐</span> Puantaj</a>
+        <div class="nav-group-label">Stok</div>
+        <a class="nav-item" href="products.html"><span class="nav-icon">📦</span> Ürünler</a>
+        <a class="nav-item" href="stock.html"><span class="nav-icon">🗄️</span> Stok Takip</a>
+        <a class="nav-item" href="categories.html"><span class="nav-icon">🏷️</span> Kategoriler</a>
+        <a class="nav-item active" href="shipments.html"><span class="nav-icon">🚚</span> Sevkiyatlar</a>
+        <div class="nav-group-label">Satış</div>
+        <a class="nav-item" href="sales.html"><span class="nav-icon">💰</span> Satışlar</a>
+        <a class="nav-item" href="reports.html"><span class="nav-icon">📈</span> Raporlar</a>
+    </nav>
+    <div class="sidebar-footer"><div class="user-card" onclick="logout()"><div class="user-avatar" id="sidebar-avatar">A</div><div class="user-info"><div class="user-name" id="sidebar-username">Admin</div><div class="user-role" id="sidebar-role">admin</div></div><span style="margin-left:auto;color:var(--text3);font-size:12px">⏻</span></div></div>
+</aside>
+
+<div class="main-content">
+    <div class="topbar">
+        <div class="topbar-title">🚚 Sevkiyat Yönetimi</div>
+        <div class="topbar-actions">
+            <button class="btn btn-primary" onclick="openModal('newShipModal')">+ Yeni Sevkiyat</button>
+        </div>
+    </div>
+
+    <div class="page-body">
+        <!-- Durum filtreleri -->
+        <div class="ship-status-bar">
+            <button class="ship-status-btn active" onclick="filterByStatus('',this)">Tümü</button>
+            <button class="ship-status-btn" onclick="filterByStatus('hazirlaniyor',this)">🗂 Hazırlanıyor</button>
+            <button class="ship-status-btn" onclick="filterByStatus('yolda',this)">🚚 Yolda</button>
+            <button class="ship-status-btn" onclick="filterByStatus('tamamlandi',this)">✅ Tamamlandı</button>
+            <button class="ship-status-btn" onclick="filterByStatus('eksik',this)">⚠️ Eksik</button>
+        </div>
+
+        <div id="shipmentGrid">
+            <div class="empty-state"><div class="spinner"></div></div>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- YENİ SEVKİYAT MODAL -->
+<div class="modal-overlay" id="newShipModal">
+<div class="modal" style="max-width:640px">
+    <div class="modal-header">
+        <span class="modal-title">📦 Yeni Sevkiyat Oluştur</span>
+        <button class="modal-close" onclick="closeModal('newShipModal')">✕</button>
+    </div>
+    <div class="modal-body">
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Gönderen (Şube / Depo)</label>
+                <select class="form-control" id="shipFrom">
+                    <option value="">Merkez Depo</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Hedef Şube *</label>
+                <select class="form-control" id="shipTo"><option value="">Seçiniz</option></select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Tahmini Varış</label>
+                <input type="datetime-local" class="form-control" id="shipExpected">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Not</label>
+                <input type="text" class="form-control" id="shipNote" placeholder="İsteğe bağlı not">
+            </div>
+        </div>
+
+        <div style="font-size:0.8rem;font-weight:700;color:var(--teal-l);margin:14px 0 10px;text-transform:uppercase;letter-spacing:1px">
+            📦 Ürünler
+        </div>
+
+        <!-- Barkod okuma kutusu -->
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+            <div style="flex:1;display:flex;align-items:center;gap:8px;background:var(--bg3);border:2px solid var(--teal-d);border-radius:9px;padding:10px 12px" class="scan-live">
+                <span style="color:var(--teal-l);font-size:18px">📷</span>
+                <input type="text" id="shipBarcodeAdd" placeholder="Barkod okut veya ürün adı gir..."
+                       oninput="searchShipProduct()" style="background:none;border:none;outline:none;color:var(--text);flex:1;font-size:0.88rem">
+            </div>
+        </div>
+        <div id="shipProductSearch" style="margin-bottom:10px;max-height:180px;overflow-y:auto"></div>
+
+        <!-- Eklenen ürünler -->
+        <div id="shipItemsAdded">
+            <div style="text-align:center;padding:16px;color:var(--text3);font-size:0.82rem">Henüz ürün eklenmedi</div>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('newShipModal')">İptal</button>
+        <button class="btn btn-primary" onclick="saveShipment()">📦 Sevkiyat Oluştur</button>
+    </div>
+</div>
+</div>
+
+<!-- SEVKİYAT DETAY MODAL (admin görünümü) -->
+<div class="modal-overlay" id="shipDetailModal">
+<div class="modal" style="max-width:580px">
+    <div class="modal-header">
+        <span class="modal-title" id="shipDetailTitle">Sevkiyat Detayı</span>
+        <button class="modal-close" onclick="closeModal('shipDetailModal')">✕</button>
+    </div>
+    <div class="modal-body" id="shipDetailBody">
+        <div class="empty-state"><div class="spinner"></div></div>
+    </div>
+    <div class="modal-footer" id="shipDetailFooter"></div>
+</div>
+</div>
+
+<script src="admin.js"></script>
+<script>
+let shipments = [], shipItems = [], allProducts = [], branches = [], currentFilter = '';
+
+async function init() {
+    [branches, allProducts] = await Promise.all([get('/api/branches'), get('/api/products')]);
+    branches.forEach(b => {
+        document.getElementById('shipFrom').innerHTML += `<option value="${b.id}">${b.branch_name}</option>`;
+        document.getElementById('shipTo').innerHTML   += `<option value="${b.id}">${b.branch_name}</option>`;
+    });
+    loadShipments();
+}
+
+async function loadShipments(status = '') {
+    currentFilter = status;
+    let url = '/api/shipments';
+    if (status) url += '?status=' + status;
+    try {
+        shipments = await get(url);
+        renderShipments(shipments);
+    } catch(e) { toast(e.message, 'error'); }
+}
+
+function filterByStatus(status, btn) {
+    document.querySelectorAll('.ship-status-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    loadShipments(status);
+}
+
+function renderShipments(list) {
+    const el = document.getElementById('shipmentGrid');
+    if (!list.length) {
+        el.innerHTML = '<div class="empty-state"><div class="empty-icon">🚚</div><p>Sevkiyat bulunamadı</p></div>';
+        return;
+    }
+    const statusColors  = { hazirlaniyor:'badge-teal', yolda:'badge-amber', tamamlandi:'badge-green', eksik:'badge-red', iptal:'badge-gray' };
+    const statusIcons   = { hazirlaniyor:'🗂', yolda:'🚚', tamamlandi:'✅', eksik:'⚠️', iptal:'❌' };
+
+    el.innerHTML = list.map(sh => `
+        <div class="card" style="margin-bottom:12px;cursor:pointer" onclick="openShipDetail(${sh.id})">
+            <div class="card-body">
+                <div style="display:flex;align-items:flex-start;gap:12px">
+                    <div style="font-size:2rem">${statusIcons[sh.status]||'📦'}</div>
+                    <div style="flex:1">
+                        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+                            <span style="font-family:'Syne',sans-serif;font-weight:700">#${sh.id} — ${sh.from_branch_name||'Merkez'} → ${sh.to_branch_name}</span>
+                            <span class="badge ${statusColors[sh.status]||'badge-gray'}">${sh.status}</span>
+                        </div>
+                        <div style="font-size:0.75rem;color:var(--text3)">${sh.item_count} ürün · ${fmtDateTime(sh.created_at)} · ${sh.created_by_name||'—'}</div>
+                        ${sh.received_by_name ? `<div style="font-size:0.75rem;color:var(--green);margin-top:2px">✅ Teslim alan: ${sh.received_by_name} — ${fmtDateTime(sh.received_at)}</div>` : ''}
+                        ${sh.note ? `<div style="font-size:0.75rem;color:var(--text3);margin-top:4px;font-style:italic">"${sh.note}"</div>` : ''}
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+                        ${sh.status === 'hazirlaniyor' ? `<button class="btn btn-amber btn-sm" onclick="event.stopPropagation();dispatchShipment(${sh.id})">🚚 Yola Çıkar</button>` : ''}
+                    </div>
+                </div>
+            </div>
+        </div>`).join('');
+}
+
+async function openShipDetail(id) {
+    try {
+        const sh = await get('/api/shipments/' + id);
+        document.getElementById('shipDetailTitle').textContent = `🚚 Sevkiyat #${id}`;
+        const statusColors = { hazirlaniyor:'badge-teal', yolda:'badge-amber', tamamlandi:'badge-green', eksik:'badge-red' };
+
+        document.getElementById('shipDetailBody').innerHTML = `
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+                <span class="badge ${statusColors[sh.status]||'badge-gray'}">${sh.status}</span>
+                <span class="badge badge-gray">${sh.item_count||sh.items.length} ürün</span>
+                <span class="badge badge-gray">${sh.from_branch_name||'Merkez'} → ${sh.to_branch_name}</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+                <div style="background:var(--bg3);border-radius:8px;padding:10px">
+                    <div style="font-size:0.68rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Oluşturan</div>
+                    <div style="font-weight:600">${sh.created_by_name||'—'}</div>
+                    <div style="font-size:0.72rem;color:var(--text3)">${fmtDateTime(sh.created_at)}</div>
+                </div>
+                <div style="background:var(--bg3);border-radius:8px;padding:10px">
+                    <div style="font-size:0.68rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Teslim Alan</div>
+                    <div style="font-weight:600;color:${sh.received_by_name?'var(--green)':'var(--text3)'}">${sh.received_by_name||'Henüz teslim alınmadı'}</div>
+                    <div style="font-size:0.72rem;color:var(--text3)">${sh.received_at ? fmtDateTime(sh.received_at) : '—'}</div>
+                </div>
+            </div>
+            <div style="font-size:0.8rem;font-weight:700;color:var(--teal-l);margin-bottom:10px;text-transform:uppercase;letter-spacing:1px">Ürün Detayları</div>
+            ${sh.items.map(item => {
+                const recv = item.quantity_received || 0;
+                const pct  = item.quantity_sent > 0 ? Math.min(100, (recv / item.quantity_sent) * 100) : 0;
+                const stColor = { tamam:'var(--green)', eksik:'var(--red)', fazla:'var(--amber)', bekliyor:'var(--text3)' }[item.status] || 'var(--text3)';
+                return `
+                <div style="padding:10px;background:var(--bg3);border-radius:9px;margin-bottom:8px;border-left:3px solid ${stColor}">
+                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+                        <div style="flex:1">
+                            <div style="font-weight:600;font-size:0.85rem">${item.product_name}</div>
+                            ${item.barcode ? `<code style="font-size:0.68rem;color:var(--text3)">${item.barcode}</code>` : ''}
+                        </div>
+                        <div style="text-align:right">
+                            <div style="font-weight:700;color:${stColor}">${fmt(recv,0)} / ${fmt(item.quantity_sent,0)} ${item.unit}</div>
+                            <span class="badge" style="background:${stColor}22;color:${stColor};font-size:0.62rem">${item.status}</span>
+                        </div>
+                    </div>
+                    <div style="height:5px;border-radius:99px;background:var(--surface2);overflow:hidden">
+                        <div style="height:100%;border-radius:99px;background:${stColor};width:${pct}%"></div>
+                    </div>
+                </div>`;
+            }).join('')}`;
+
+        const footer = document.getElementById('shipDetailFooter');
+        footer.innerHTML = sh.status === 'hazirlaniyor'
+            ? `<button class="btn btn-ghost" onclick="closeModal('shipDetailModal')">Kapat</button>
+               <button class="btn btn-amber" onclick="dispatchShipment(${sh.id});closeModal('shipDetailModal')">🚚 Yola Çıkar</button>`
+            : `<button class="btn btn-ghost" onclick="closeModal('shipDetailModal')">Kapat</button>`;
+
+        openModal('shipDetailModal');
+    } catch(e) { toast(e.message, 'error'); }
+}
+
+async function dispatchShipment(id) {
+    if (!confirm('Sevkiyatı yola çıkarmak istiyor musunuz?')) return;
+    try {
+        await post('/api/shipments/' + id + '/dispatch');
+        toast('Sevkiyat yola çıktı! 🚚', 'success');
+        loadShipments(currentFilter);
+    } catch(e) { toast(e.message, 'error'); }
+}
+
+// Yeni sevkiyat — ürün ekleme
+let shipItemsToAdd = [];
+
+function searchShipProduct() {
+    const q = document.getElementById('shipBarcodeAdd').value.trim().toLowerCase();
+    const el = document.getElementById('shipProductSearch');
+    if (!q) { el.innerHTML = ''; return; }
+    const results = allProducts.filter(p =>
+        p.name.toLowerCase().includes(q) || (p.barcode||'').includes(q)
+    ).slice(0, 8);
+    if (!results.length) { el.innerHTML = '<div style="color:var(--text3);padding:6px;font-size:0.8rem">Bulunamadı</div>'; return; }
+    el.innerHTML = results.map(p => `
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:8px;background:var(--bg3);margin-bottom:4px;cursor:pointer"
+             onmouseover="this.style.background='var(--surface)'" onmouseout="this.style.background='var(--bg3)'"
+             onclick="addShipItem(${p.id},'${p.name.replace(/'/g,"\\'")}','${p.unit}')">
+            <div>
+                <div style="font-weight:600;font-size:0.84rem">${p.name}</div>
+                ${p.barcode ? `<div style="font-size:0.68rem;color:var(--text3)">${p.barcode}</div>` : ''}
+            </div>
+            <span class="badge badge-teal">${p.unit}</span>
+        </div>`).join('');
+}
+
+function addShipItem(id, name, unit) {
+    const idx = shipItemsToAdd.findIndex(i => i.product_id === id);
+    if (idx >= 0) shipItemsToAdd[idx].quantity_sent++;
+    else shipItemsToAdd.push({ product_id: id, name, unit, quantity_sent: 1 });
+    renderShipItemsAdded();
+    document.getElementById('shipBarcodeAdd').value = '';
+    document.getElementById('shipProductSearch').innerHTML = '';
+}
+
+function changeShipItemQty(id, delta) {
+    const idx = shipItemsToAdd.findIndex(i => i.product_id === id);
+    if (idx < 0) return;
+    shipItemsToAdd[idx].quantity_sent += delta;
+    if (shipItemsToAdd[idx].quantity_sent <= 0) shipItemsToAdd.splice(idx, 1);
+    renderShipItemsAdded();
+}
+
+function renderShipItemsAdded() {
+    const el = document.getElementById('shipItemsAdded');
+    if (!shipItemsToAdd.length) { el.innerHTML = '<div style="text-align:center;padding:16px;color:var(--text3);font-size:0.82rem">Henüz ürün eklenmedi</div>'; return; }
+    el.innerHTML = `
+        <div style="font-size:0.75rem;color:var(--text3);margin-bottom:8px">${shipItemsToAdd.length} çeşit ürün eklendi</div>
+        ${shipItemsToAdd.map(item => `
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--bg3);border-radius:8px;margin-bottom:6px">
+            <div style="flex:1;font-size:0.84rem;font-weight:600">${item.name}</div>
+            <div style="display:flex;align-items:center;gap:6px">
+                <button onclick="changeShipItemQty(${item.product_id},-1)" style="width:24px;height:24px;border-radius:5px;border:1px solid var(--border2);background:var(--surface2);color:var(--text);cursor:pointer">−</button>
+                <span style="min-width:30px;text-align:center;font-weight:700">${item.quantity_sent}</span>
+                <button onclick="changeShipItemQty(${item.product_id},1)" style="width:24px;height:24px;border-radius:5px;border:1px solid var(--border2);background:var(--surface2);color:var(--text);cursor:pointer">+</button>
+                <span style="color:var(--text3);font-size:0.75rem">${item.unit}</span>
+            </div>
+        </div>`).join('')}`;
+}
+
+async function saveShipment() {
+    if (!shipItemsToAdd.length) { toast('En az bir ürün ekleyin', 'error'); return; }
+    const toId = document.getElementById('shipTo').value;
+    if (!toId) { toast('Hedef şube seçin', 'error'); return; }
+    try {
+        const r = await post('/api/shipments', {
+            to_branch_id:   parseInt(toId),
+            from_branch_id: document.getElementById('shipFrom').value || null,
+            note:           document.getElementById('shipNote').value,
+            expected_at:    document.getElementById('shipExpected').value || null,
+            items:          shipItemsToAdd.map(i => ({ product_id: i.product_id, quantity_sent: i.quantity_sent }))
+        });
+        toast('Sevkiyat oluşturuldu! #' + r.shipment_id, 'success');
+        shipItemsToAdd = [];
+        closeModal('newShipModal');
+        loadShipments();
+    } catch(e) { toast(e.message, 'error'); }
+}
+
+init();
+</script>
+</body>
+</html>

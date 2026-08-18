@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Şıkı — Stok Takip</title>
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<div class="admin-layout">
+<aside class="sidebar">
+    <div class="sidebar-logo"><div class="logo-icon">🏪</div><div><div class="logo-text">Şıkı</div><div class="logo-sub">Stok Sistemi</div></div></div>
+    <nav class="sidebar-nav">
+        <div class="nav-group-label">Genel</div>
+        <a class="nav-item" href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+        <div class="nav-group-label">Yönetim</div>
+        <a class="nav-item" href="stores.html"><span class="nav-icon">🏬</span> Mağazalar</a>
+        <a class="nav-item" href="employees.html"><span class="nav-icon">👥</span> Çalışanlar</a>
+        <a class="nav-item" href="shifts.html"><span class="nav-icon">🕐</span> Puantaj</a>
+        <div class="nav-group-label">Stok</div>
+        <a class="nav-item" href="products.html"><span class="nav-icon">📦</span> Ürünler</a>
+        <a class="nav-item active" href="stock.html"><span class="nav-icon">🗄️</span> Stok Takip</a>
+        <a class="nav-item" href="categories.html"><span class="nav-icon">🏷️</span> Kategoriler</a>
+        <div class="nav-group-label">Satış</div>
+        <a class="nav-item" href="sales.html"><span class="nav-icon">💰</span> Satışlar</a>
+        <a class="nav-item" href="reports.html"><span class="nav-icon">📈</span> Raporlar</a>
+    </nav>
+    <div class="sidebar-footer"><div class="user-card" onclick="logout()"><div class="user-avatar" id="sidebar-avatar">A</div><div class="user-info"><div class="user-name" id="sidebar-username">Admin</div><div class="user-role" id="sidebar-role">admin</div></div><span style="margin-left:auto;color:var(--text3);font-size:12px">⏻</span></div></div>
+</aside>
+
+<div class="main-content">
+    <div class="topbar">
+        <div class="topbar-title">🗄️ Stok Takip</div>
+        <div class="topbar-actions">
+            <select class="form-control" id="filterBranch" onchange="loadStock()" style="width:160px;padding:8px 12px">
+                <option value="">Tüm Şubeler</option>
+            </select>
+            <label style="display:flex;align-items:center;gap:6px;font-size:0.82rem;color:var(--text2);cursor:pointer">
+                <input type="checkbox" id="onlyLow" onchange="loadStock()"> Sadece Düşük Stok
+            </label>
+            <div class="search-bar">
+                <span>🔍</span>
+                <input type="text" id="searchInput" placeholder="Ürün ara..." oninput="filterStock()">
+            </div>
+            <button class="btn btn-primary" onclick="openModal('movementModal')">+ Stok Hareketi</button>
+        </div>
+    </div>
+
+    <div class="page-body">
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Şube Bazlı Stok Durumu</span>
+                <span id="stockCount" style="font-size:0.78rem;color:var(--text3)"></span>
+            </div>
+            <div style="overflow-x:auto">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Ürün</th>
+                            <th>Barkod</th>
+                            <th>Mağaza / Şube</th>
+                            <th>Mevcut Stok</th>
+                            <th>Min. Stok</th>
+                            <th>Satış Fiyatı</th>
+                            <th>Durum</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="stockTable">
+                        <tr><td colspan="8" style="text-align:center;padding:40px"><div class="spinner" style="margin:auto"></div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- STOK HAREKETİ MODAL -->
+<div class="modal-overlay" id="movementModal">
+<div class="modal">
+    <div class="modal-header">
+        <span class="modal-title">Stok Hareketi Ekle</span>
+        <button class="modal-close" onclick="closeModal('movementModal')">✕</button>
+    </div>
+    <div class="modal-body">
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Ürün *</label>
+                <select class="form-control" id="mvProduct">
+                    <option value="">Seçiniz</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Şube *</label>
+                <select class="form-control" id="mvBranch">
+                    <option value="">Seçiniz</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Hareket Tipi *</label>
+                <select class="form-control" id="mvType">
+                    <option value="giris">📥 Stok Girişi</option>
+                    <option value="cikis">📤 Stok Çıkışı</option>
+                    <option value="iade">↩️ İade</option>
+                    <option value="fire">🔥 Fire</option>
+                    <option value="sayim">📋 Sayım Düzeltme</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Miktar *</label>
+                <input type="number" class="form-control" id="mvQty" step="0.001" placeholder="0">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Birim Fiyat (₺)</label>
+                <input type="number" class="form-control" id="mvPrice" step="0.01" placeholder="0.00">
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Not</label>
+            <textarea class="form-control" id="mvNote" placeholder="İsteğe bağlı not"></textarea>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('movementModal')">İptal</button>
+        <button class="btn btn-primary" onclick="saveMovement()">Kaydet</button>
+    </div>
+</div>
+</div>
+
+<script src="admin.js"></script>
+<script>
+let stockData = [];
+
+async function init() {
+    // Şube listesi
+    const branches = await get('/api/branches');
+    const fb = document.getElementById('filterBranch');
+    const mb = document.getElementById('mvBranch');
+    branches.forEach(b => {
+        fb.innerHTML += `<option value="${b.id}">${b.branch_name} (${b.store_name})</option>`;
+        mb.innerHTML += `<option value="${b.id}">${b.branch_name}</option>`;
+    });
+    // Ürün listesi
+    const products = await get('/api/products');
+    const mp = document.getElementById('mvProduct');
+    products.forEach(p => mp.innerHTML += `<option value="${p.id}">${p.name} (${p.unit})</option>`);
+
+    loadStock();
+}
+
+async function loadStock() {
+    const bid = document.getElementById('filterBranch').value;
+    const low = document.getElementById('onlyLow').checked;
+    let url = '/api/stock?';
+    if (bid) url += 'branch_id=' + bid + '&';
+    if (low) url += 'low_stock=1';
+    try {
+        stockData = await get(url);
+        renderStock(stockData);
+        document.getElementById('stockCount').textContent = stockData.length + ' kayıt';
+    } catch(e) { toast(e.message, 'error'); }
+}
+
+function renderStock(list) {
+    const tb = document.getElementById('stockTable');
+    if (!list.length) {
+        tb.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">🗄️</div><p>Stok verisi bulunamadı</p></div></td></tr>`;
+        return;
+    }
+    tb.innerHTML = list.map(s => {
+        const pct = s.min_stock > 0 ? Math.min(100, (s.current_stock / s.min_stock) * 100) : 100;
+        const color = s.is_low_stock ? 'var(--red)' : pct < 150 ? 'var(--amber)' : 'var(--green)';
+        return `<tr>
+            <td><strong style="color:var(--text)">${s.product_name}</strong></td>
+            <td>${s.barcode ? `<code style="background:var(--bg3);padding:2px 6px;border-radius:4px;font-size:0.73rem">${s.barcode}</code>` : '—'}</td>
+            <td>
+                <div style="font-size:0.82rem">${s.store_name}</div>
+                <div style="font-size:0.7rem;color:var(--text3)">${s.branch_name}</div>
+            </td>
+            <td>
+                <div style="font-weight:700;font-size:1rem;color:${color}">${fmt(s.current_stock, 0)}</div>
+                <div style="font-size:0.7rem;color:var(--text3)">${s.unit}</div>
+            </td>
+            <td style="color:var(--text3)">${s.min_stock} ${s.unit}</td>
+            <td style="color:var(--amber-l)">₺${fmt(s.unit_price)}</td>
+            <td>
+                ${s.is_low_stock
+                    ? `<span class="badge badge-red">⚠️ Kritik</span>`
+                    : pct < 150
+                    ? `<span class="badge badge-amber">⬇ Düşük</span>`
+                    : `<span class="badge badge-green">✓ Yeterli</span>`}
+            </td>
+            <td>
+                <button class="btn btn-ghost btn-sm" onclick="quickMovement(${s.product_id}, ${s.branch_id})">Hareket</button>
+            </td>
+        </tr>`;
+    }).join('');
+}
+
+function quickMovement(productId, branchId) {
+    document.getElementById('mvProduct').value = productId;
+    document.getElementById('mvBranch').value  = branchId;
+    openModal('movementModal');
+}
+
+async function saveMovement() {
+    const body = {
+        product_id:    document.getElementById('mvProduct').value,
+        branch_id:     document.getElementById('mvBranch').value,
+        movement_type: document.getElementById('mvType').value,
+        quantity:      document.getElementById('mvQty').value,
+        unit_price:    document.getElementById('mvPrice').value || null,
+        note:          document.getElementById('mvNote').value,
+    };
+    if (!body.product_id || !body.branch_id || !body.quantity)
+        { toast('Ürün, şube ve miktar zorunlu', 'error'); return; }
+    try {
+        const r = await post('/api/stock/movement', body);
+        toast(`Stok güncellendi: ${fmt(r.before,0)} → ${fmt(r.after,0)}`, 'success');
+        closeModal('movementModal');
+        loadStock();
+    } catch(e) { toast(e.message, 'error'); }
+}
+
+function filterStock() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    renderStock(stockData.filter(s =>
+        s.product_name.toLowerCase().includes(q) || (s.barcode||'').includes(q)
+    ));
+}
+
+init();
+</script>
+</body>
+</html>

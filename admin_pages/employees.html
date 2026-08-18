@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Şıkı — Çalışanlar</title>
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<div class="admin-layout">
+<aside class="sidebar">
+    <div class="sidebar-logo"><div class="logo-icon">🏪</div><div><div class="logo-text">Şıkı</div><div class="logo-sub">Stok Sistemi</div></div></div>
+    <nav class="sidebar-nav">
+        <div class="nav-group-label">Genel</div>
+        <a class="nav-item" href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+        <div class="nav-group-label">Yönetim</div>
+        <a class="nav-item" href="stores.html"><span class="nav-icon">🏬</span> Mağazalar</a>
+        <a class="nav-item active" href="employees.html"><span class="nav-icon">👥</span> Çalışanlar</a>
+        <a class="nav-item" href="shifts.html"><span class="nav-icon">🕐</span> Puantaj</a>
+        <div class="nav-group-label">Stok</div>
+        <a class="nav-item" href="products.html"><span class="nav-icon">📦</span> Ürünler</a>
+        <a class="nav-item" href="stock.html"><span class="nav-icon">🗄️</span> Stok Takip</a>
+        <a class="nav-item" href="categories.html"><span class="nav-icon">🏷️</span> Kategoriler</a>
+        <div class="nav-group-label">Satış</div>
+        <a class="nav-item" href="sales.html"><span class="nav-icon">💰</span> Satışlar</a>
+        <a class="nav-item" href="reports.html"><span class="nav-icon">📈</span> Raporlar</a>
+    </nav>
+    <div class="sidebar-footer"><div class="user-card" onclick="logout()"><div class="user-avatar" id="sidebar-avatar">A</div><div class="user-info"><div class="user-name" id="sidebar-username">Admin</div><div class="user-role" id="sidebar-role">admin</div></div><span style="margin-left:auto;color:var(--text3);font-size:12px">⏻</span></div></div>
+</aside>
+
+<div class="main-content">
+    <div class="topbar">
+        <div class="topbar-title">👥 Çalışan Yönetimi</div>
+        <div class="topbar-actions">
+            <select class="form-control" id="filterStore" onchange="loadEmployees()" style="width:160px;padding:8px 12px">
+                <option value="">Tüm Mağazalar</option>
+            </select>
+            <div class="search-bar">
+                <span>🔍</span>
+                <input type="text" id="searchInput" placeholder="Çalışan ara..." oninput="filterTable()">
+            </div>
+            <button class="btn btn-primary" onclick="openAddModal()">+ Çalışan Ekle</button>
+        </div>
+    </div>
+
+    <div class="page-body">
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Çalışanlar</span>
+                <span id="empCount" style="font-size:0.78rem;color:var(--text3)"></span>
+            </div>
+            <div style="overflow-x:auto">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Çalışan</th>
+                            <th>Kullanıcı Adı</th>
+                            <th>Pozisyon</th>
+                            <th>Mağaza / Şube</th>
+                            <th>İletişim</th>
+                            <th>İşe Giriş</th>
+                            <th>Son Giriş</th>
+                            <th>Durum</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="empTable">
+                        <tr><td colspan="9" style="text-align:center;padding:40px"><div class="spinner" style="margin:auto"></div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- ÇALIŞAN MODAL -->
+<div class="modal-overlay" id="empModal">
+<div class="modal" style="max-width:640px">
+    <div class="modal-header">
+        <span class="modal-title" id="empModalTitle">Yeni Çalışan</span>
+        <button class="modal-close" onclick="closeModal('empModal')">✕</button>
+    </div>
+    <div class="modal-body">
+        <input type="hidden" id="editEmpId">
+        <p style="font-size:0.78rem;color:var(--amber);background:var(--amber-glow);padding:8px 12px;border-radius:8px;margin-bottom:16px">
+            ℹ️ Çalışan eklendiğinde otomatik olarak sisteme giriş hesabı oluşturulur.
+        </p>
+
+        <div style="font-size:0.8rem;font-weight:700;color:var(--teal-l);margin-bottom:10px;text-transform:uppercase;letter-spacing:1px">Kişisel Bilgiler</div>
+        <div class="form-row">
+            <div class="form-group"><label class="form-label">Ad *</label><input type="text" class="form-control" id="empFirstName"></div>
+            <div class="form-group"><label class="form-label">Soyad *</label><input type="text" class="form-control" id="empLastName"></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label class="form-label">TC / Kimlik No</label><input type="text" class="form-control" id="empNationalId" placeholder="11 haneli"></div>
+            <div class="form-group"><label class="form-label">Doğum Tarihi</label><input type="date" class="form-control" id="empBirthDate"></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label class="form-label">Telefon</label><input type="text" class="form-control" id="empPhone"></div>
+            <div class="form-group"><label class="form-label">E-posta *</label><input type="email" class="form-control" id="empEmail" placeholder="OTP kodu buraya gönderilir"></div>
+        </div>
+
+        <div style="font-size:0.8rem;font-weight:700;color:var(--teal-l);margin:16px 0 10px;text-transform:uppercase;letter-spacing:1px">İş Bilgileri</div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Mağaza *</label>
+                <select class="form-control" id="empStore" onchange="loadBranchOptions()">
+                    <option value="">Seçiniz</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Şube</label>
+                <select class="form-control" id="empBranch"><option value="">Şube seçiniz</option></select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label class="form-label">Pozisyon</label>
+                <select class="form-control" id="empPosition">
+                    <option>Kasiyer</option><option>Depo Sorumlusu</option><option>Satış Danışmanı</option>
+                    <option>Müdür</option><option>Muhasebe</option><option>Güvenlik</option><option>Diğer</option>
+                </select>
+            </div>
+            <div class="form-group"><label class="form-label">İşe Giriş</label><input type="date" class="form-control" id="empHireDate"></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label class="form-label">Maaş (₺)</label><input type="number" class="form-control" id="empSalary" placeholder="0.00"></div>
+        </div>
+
+        <div style="font-size:0.8rem;font-weight:700;color:var(--teal-l);margin:16px 0 10px;text-transform:uppercase;letter-spacing:1px">Giriş Bilgileri</div>
+        <div class="form-row" id="loginFields">
+            <div class="form-group"><label class="form-label">Kullanıcı Adı *</label><input type="text" class="form-control" id="empUsername" placeholder="küçük harf, boşluksuz"></div>
+            <div class="form-group"><label class="form-label">Şifre *</label><input type="password" class="form-control" id="empPassword" placeholder="Min 6 karakter"></div>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('empModal')">İptal</button>
+        <button class="btn btn-primary" onclick="saveEmployee()">Kaydet</button>
+    </div>
+</div>
+</div>
+
+<script src="admin.js"></script>
+<script>
+let employees = [], stores = [];
+
+async function init() {
+    stores = await get('/api/stores');
+    // Filter dropdown
+    const fd = document.getElementById('filterStore');
+    stores.forEach(s => fd.innerHTML += `<option value="${s.id}">${s.store_name}</option>`);
+    // Modal store dropdown
+    const es = document.getElementById('empStore');
+    stores.forEach(s => es.innerHTML += `<option value="${s.id}">${s.store_name}</option>`);
+    loadEmployees();
+}
+
+async function loadEmployees() {
+    const sid = document.getElementById('filterStore').value;
+    const url = '/api/employees' + (sid ? '?store_id=' + sid : '');
+    try {
+        employees = await get(url);
+        renderTable(employees);
+        document.getElementById('empCount').textContent = employees.length + ' çalışan';
+    } catch(e) { toast(e.message, 'error'); }
+}
+
+function renderTable(list) {
+    const tb = document.getElementById('empTable');
+    if (!list.length) {
+        tb.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="empty-icon">👥</div><p>Çalışan bulunamadı</p></div></td></tr>`;
+        return;
+    }
+    tb.innerHTML = list.map(e => {
+        const initials = (e.first_name[0] + e.last_name[0]).toUpperCase();
+        return `<tr>
+            <td>
+                <div style="display:flex;align-items:center;gap:10px">
+                    <div style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--amber));display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;color:#fff;flex-shrink:0">${initials}</div>
+                    <div>
+                        <div style="font-weight:600;color:var(--text)">${e.first_name} ${e.last_name}</div>
+                        <div style="font-size:0.7rem;color:var(--text3)">${e.national_id||'—'}</div>
+                    </div>
+                </div>
+            </td>
+            <td><code style="background:var(--bg3);padding:2px 7px;border-radius:5px;font-size:0.78rem">${e.username||'—'}</code></td>
+            <td>${e.position||'—'}</td>
+            <td><div style="font-size:0.82rem">${e.store_name||'—'}</div><div style="font-size:0.7rem;color:var(--text3)">${e.branch_name||'—'}</div></td>
+            <td><div style="font-size:0.78rem">${e.phone||''}</div><div style="font-size:0.7rem;color:var(--text3)">${e.user_email||''}</div></td>
+            <td>${fmtDate(e.hire_date)}</td>
+            <td>${fmtDateTime(e.last_login)}</td>
+            <td><span class="badge ${e.is_active?'badge-green':'badge-red'}">${e.is_active?'Aktif':'Pasif'}</span></td>
+            <td>
+                <div style="display:flex;gap:4px">
+                    <button class="btn btn-ghost btn-sm btn-icon" onclick="editEmployee(${e.id})">✏️</button>
+                </div>
+            </td>
+        </tr>`;
+    }).join('');
+}
+
+async function loadBranchOptions() {
+    const sid = document.getElementById('empStore').value;
+    const sel = document.getElementById('empBranch');
+    sel.innerHTML = '<option value="">Şube seçiniz</option>';
+    if (!sid) return;
+    const branches = await get('/api/branches?store_id=' + sid);
+    branches.forEach(b => sel.innerHTML += `<option value="${b.id}">${b.branch_name}</option>`);
+}
+
+function openAddModal() {
+    document.getElementById('editEmpId').value = '';
+    document.getElementById('empModalTitle').textContent = 'Yeni Çalışan Ekle';
+    document.getElementById('loginFields').style.display = '';
+    ['empFirstName','empLastName','empNationalId','empPhone','empEmail',
+     'empUsername','empPassword','empSalary'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('empHireDate').value = new Date().toISOString().split('T')[0];
+    openModal('empModal');
+}
+
+function editEmployee(id) {
+    const e = employees.find(x => x.id === id);
+    if (!e) return;
+    document.getElementById('editEmpId').value       = e.id;
+    document.getElementById('empModalTitle').textContent = 'Çalışan Düzenle';
+    document.getElementById('loginFields').style.display = 'none';
+    document.getElementById('empFirstName').value    = e.first_name;
+    document.getElementById('empLastName').value     = e.last_name;
+    document.getElementById('empNationalId').value   = e.national_id || '';
+    document.getElementById('empPhone').value        = e.phone || '';
+    document.getElementById('empEmail').value        = e.user_email || '';
+    document.getElementById('empPosition').value     = e.position || 'Kasiyer';
+    document.getElementById('empHireDate').value     = e.hire_date?.split('T')[0] || '';
+    document.getElementById('empSalary').value       = e.salary || '';
+    document.getElementById('empStore').value        = e.store_id || '';
+    loadBranchOptions().then(() => {
+        document.getElementById('empBranch').value = e.branch_id || '';
+    });
+    openModal('empModal');
+}
+
+async function saveEmployee() {
+    const id = document.getElementById('editEmpId').value;
+    const body = {
+        store_id:   document.getElementById('empStore').value,
+        branch_id:  document.getElementById('empBranch').value || null,
+        first_name: document.getElementById('empFirstName').value.trim(),
+        last_name:  document.getElementById('empLastName').value.trim(),
+        national_id:document.getElementById('empNationalId').value.trim(),
+        birth_date: document.getElementById('empBirthDate').value || null,
+        hire_date:  document.getElementById('empHireDate').value,
+        position:   document.getElementById('empPosition').value,
+        phone:      document.getElementById('empPhone').value,
+        email:      document.getElementById('empEmail').value,
+        salary:     document.getElementById('empSalary').value || null,
+        is_active:  1,
+    };
+    if (!id) {
+        body.username = document.getElementById('empUsername').value.trim();
+        body.password = document.getElementById('empPassword').value;
+        if (!body.username || !body.password) { toast('Kullanıcı adı ve şifre zorunlu', 'error'); return; }
+    }
+    if (!body.first_name || !body.last_name || !body.store_id) { toast('Zorunlu alanları doldurun', 'error'); return; }
+    try {
+        if (id) await put('/api/employees/' + id, body);
+        else    await post('/api/employees', body);
+        toast(id ? 'Çalışan güncellendi' : 'Çalışan eklendi', 'success');
+        closeModal('empModal');
+        loadEmployees();
+    } catch(e) { toast(e.message, 'error'); }
+}
+
+function filterTable() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    renderTable(employees.filter(e =>
+        (e.first_name + ' ' + e.last_name).toLowerCase().includes(q) ||
+        (e.username||'').toLowerCase().includes(q) ||
+        (e.position||'').toLowerCase().includes(q)
+    ));
+}
+
+init();
+</script>
+</body>
+</html>

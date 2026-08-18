@@ -1,0 +1,197 @@
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+html, body {
+    width:100%; height:100%;
+    overflow:hidden;
+    background:#111;
+    font-family: sans-serif;
+}
+
+.container {
+    position:relative;
+    width:100%; height:100%;
+}
+
+/* ── Login sayfası ── */
+.login-page {
+    position: absolute; inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+    background: #1a1612;
+    overflow: hidden;
+}
+
+/* Lamba ışığı — lamba açıkken yayılan halo */
+.lamp-light {
+    position: absolute;
+    pointer-events: none;
+    border-radius: 50%;
+    /* JS ile güncellenir */
+    background: radial-gradient(ellipse at 50% 30%,
+        rgba(255,210,100,0.22) 0%,
+        rgba(255,170,50,0.10) 40%,
+        transparent 70%);
+    width: 700px; height: 700px;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -48%);
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    mix-blend-mode: screen;
+}
+.lamp-light.on { opacity: 1; }
+
+/* Sahne — lamba + form yan yana */
+.login-scene {
+    display: flex;
+    align-items: center;
+    gap: 48px;
+}
+
+/* ── Lamba ── */
+.lamp-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+}
+
+/* Lamba gövdesi — SVG ile çiziliyor */
+.lamp-svg { width: 110px; height: 160px; }
+
+/* Lamba tık efekti */
+.lamp-wrap:active { transform: scale(0.96); }
+
+.lamp-hint {
+    font-size: 0.72rem;
+    color: rgba(255,255,255,0.25);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 10px;
+    transition: color 0.4s;
+}
+.lamp-wrap:hover .lamp-hint { color: rgba(255,200,80,0.5); }
+
+/* ── Login formu ── */
+.login-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 40px 36px;
+    width: 300px;
+    text-align: center;
+    position: relative;
+    transition: background 0.6s, border-color 0.6s, box-shadow 0.6s;
+}
+
+/* Işık açıkken form aydınlanır */
+.login-card.lit {
+    background: rgba(255,220,140,0.07);
+    border-color: rgba(255,190,80,0.25);
+    box-shadow: 0 0 60px rgba(255,180,60,0.12), 0 8px 32px rgba(0,0,0,0.4);
+}
+
+.login-card h2 {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1.6rem;
+    color: rgba(255,255,255,0.25);
+    margin-bottom: 6px;
+    transition: color 0.6s;
+}
+.login-card.lit h2 { color: rgba(255,235,180,0.95); }
+
+.login-card .sub {
+    font-size: 0.75rem;
+    color: rgba(255,255,255,0.15);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 28px;
+    transition: color 0.6s;
+}
+.login-card.lit .sub { color: rgba(255,200,100,0.55); }
+
+.login-card input {
+    display: block; width: 100%;
+    padding: 11px 14px; margin-bottom: 12px;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 9px;
+    font-size: 0.9rem;
+    color: rgba(255,255,255,0.25);
+    background: rgba(255,255,255,0.03);
+    outline: none;
+    transition: all 0.5s;
+    pointer-events: none; /* Karanlıkta devre dışı */
+}
+.login-card.lit input {
+    color: #fff;
+    background: rgba(255,255,255,0.07);
+    border-color: rgba(255,200,80,0.25);
+    pointer-events: all;
+}
+.login-card.lit input:focus {
+    border-color: rgba(255,180,50,0.7);
+    background: rgba(255,255,255,0.10);
+}
+.login-card input::placeholder { color: rgba(255,255,255,0.18); }
+.login-card.lit input::placeholder { color: rgba(255,200,100,0.4); }
+
+.login-card button {
+    width: 100%; padding: 12px; margin-top: 4px;
+    background: rgba(180,100,20,0.25);
+    color: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 9px;
+    font-size: 0.95rem; font-weight: 600;
+    letter-spacing: 1px;
+    cursor: not-allowed; /* Karanlıkta tıklanamaz */
+    transition: all 0.5s;
+}
+.login-card.lit button {
+    background: linear-gradient(135deg, #c8660a, #e8920a);
+    color: #fff;
+    border-color: transparent;
+    cursor: pointer;
+    box-shadow: 0 4px 18px rgba(200,100,10,0.4);
+}
+.login-card.lit button:hover {
+    background: linear-gradient(135deg, #b85c08, #d8820a);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 24px rgba(200,100,10,0.55);
+}
+
+/* Karanlıkta kilitleme overlay */
+.login-card .dark-overlay {
+    position: absolute; inset: 0;
+    border-radius: 16px;
+    background: rgba(10,8,5,0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.6s;
+    pointer-events: none;
+}
+.login-card .dark-overlay span {
+    font-size: 2rem;
+    opacity: 0.3;
+}
+.login-card.lit .dark-overlay { opacity: 0; }
+
+/* ── Canvas'lar ── */
+#burnCanvas, #sparks, #smokeCanvas {
+    position:absolute; inset:0;
+    width:100%; height:100%;
+    pointer-events:none;
+}
+#burnCanvas   { z-index:10; }
+#smokeCanvas  { z-index:11; }
+#sparks       { z-index:12; }
+
+@keyframes shake {
+    0%,100%{ transform:translateX(0) }
+    25%    { transform:translateX(-7px) }
+    75%    { transform:translateX(7px) }
+}

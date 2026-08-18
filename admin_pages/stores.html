@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Şıkı — Mağazalar</title>
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<div class="admin-layout">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-icon">🏪</div>
+        <div><div class="logo-text">Şıkı</div><div class="logo-sub">Stok Sistemi</div></div>
+    </div>
+    <nav class="sidebar-nav">
+        <div class="nav-group-label">Genel</div>
+        <a class="nav-item" href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+        <div class="nav-group-label">Yönetim</div>
+        <a class="nav-item active" href="stores.html"><span class="nav-icon">🏬</span> Mağazalar</a>
+        <a class="nav-item" href="employees.html"><span class="nav-icon">👥</span> Çalışanlar</a>
+        <a class="nav-item" href="shifts.html"><span class="nav-icon">🕐</span> Puantaj</a>
+        <div class="nav-group-label">Stok</div>
+        <a class="nav-item" href="products.html"><span class="nav-icon">📦</span> Ürünler</a>
+        <a class="nav-item" href="stock.html"><span class="nav-icon">🗄️</span> Stok Takip</a>
+        <a class="nav-item" href="categories.html"><span class="nav-icon">🏷️</span> Kategoriler</a>
+        <div class="nav-group-label">Satış</div>
+        <a class="nav-item" href="sales.html"><span class="nav-icon">💰</span> Satışlar</a>
+        <a class="nav-item" href="reports.html"><span class="nav-icon">📈</span> Raporlar</a>
+    </nav>
+    <div class="sidebar-footer">
+        <div class="user-card" onclick="logout()">
+            <div class="user-avatar" id="sidebar-avatar">A</div>
+            <div class="user-info">
+                <div class="user-name" id="sidebar-username">Admin</div>
+                <div class="user-role" id="sidebar-role">admin</div>
+            </div>
+            <span style="margin-left:auto;color:var(--text3);font-size:12px">⏻</span>
+        </div>
+    </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main-content">
+    <div class="topbar">
+        <div class="topbar-title">🏬 Mağaza Yönetimi</div>
+        <div class="topbar-actions">
+            <div class="search-bar">
+                <span>🔍</span>
+                <input type="text" id="searchInput" placeholder="Mağaza ara..." oninput="filterStores()">
+            </div>
+            <button class="btn btn-primary" onclick="openModal('storeModal')">+ Yeni Mağaza</button>
+        </div>
+    </div>
+
+    <div class="page-body">
+
+        <!-- STORE CARDS -->
+        <div id="storeGrid" class="grid-3">
+            <div class="empty-state" style="grid-column:1/-1">
+                <div class="spinner"></div>
+            </div>
+        </div>
+
+        <!-- ŞUBE TABLOSU -->
+        <div class="card mt-4" id="branchSection" style="display:none">
+            <div class="card-header">
+                <span class="card-title" id="branchTitle">Şubeler</span>
+                <button class="btn btn-ghost btn-sm" onclick="openModal('branchModal')">+ Şube Ekle</button>
+            </div>
+            <div class="card-body" style="padding:0">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Şube Adı</th>
+                            <th>Kod</th>
+                            <th>Müdür</th>
+                            <th>Adres</th>
+                            <th>Durum</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="branchTable"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</div>
+</div>
+
+<!-- MAĞAZA MODAL -->
+<div class="modal-overlay" id="storeModal">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title" id="storeModalTitle">Yeni Mağaza</span>
+            <button class="modal-close" onclick="closeModal('storeModal')">✕</button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="editStoreId">
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Mağaza Adı *</label>
+                    <input type="text" class="form-control" id="storeName" placeholder="Örn: Şıkı Market">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Kategori</label>
+                    <select class="form-control" id="storeCategory">
+                        <option value="">Seçiniz</option>
+                        <option>Market</option><option>Giyim</option><option>Elektronik</option>
+                        <option>Eczane</option><option>Kırtasiye</option><option>Kozmetik</option>
+                        <option>Gıda</option><option>Mobilya</option><option>Diğer</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Telefon</label>
+                    <input type="text" class="form-control" id="storePhone" placeholder="+90 500 000 00 00">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">E-posta</label>
+                    <input type="email" class="form-control" id="storeEmail" placeholder="magaza@ornek.com">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Vergi No</label>
+                    <input type="text" class="form-control" id="storeTax" placeholder="1234567890">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Durum</label>
+                    <select class="form-control" id="storeActive">
+                        <option value="1">Aktif</option>
+                        <option value="0">Pasif</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Adres</label>
+                <textarea class="form-control" id="storeAddress" placeholder="Tam adres"></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-ghost" onclick="closeModal('storeModal')">İptal</button>
+            <button class="btn btn-primary" onclick="saveStore()">Kaydet</button>
+        </div>
+    </div>
+</div>
+
+<!-- ŞUBE MODAL -->
+<div class="modal-overlay" id="branchModal">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title">Yeni Şube</span>
+            <button class="modal-close" onclick="closeModal('branchModal')">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Şube Adı *</label>
+                    <input type="text" class="form-control" id="branchName" placeholder="Örn: Merkez Şube">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Şube Kodu</label>
+                    <input type="text" class="form-control" id="branchCode" placeholder="Örn: SUB-001">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Müdür Adı</label>
+                    <input type="text" class="form-control" id="branchManager">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Telefon</label>
+                    <input type="text" class="form-control" id="branchPhone">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Adres</label>
+                <textarea class="form-control" id="branchAddress"></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-ghost" onclick="closeModal('branchModal')">İptal</button>
+            <button class="btn btn-primary" onclick="saveBranch()">Kaydet</button>
+        </div>
+    </div>
+</div>
+
+<script src="admin.js"></script>
+<script>
+let stores = [], selectedStoreId = null;
+
+async function loadStores() {
+    try {
+        stores = await get('/api/stores');
+        renderStores(stores);
+    } catch(e) { toast(e.message, 'error'); }
+}
+
+function renderStores(list) {
+    const el = document.getElementById('storeGrid');
+    if (!list.length) {
+        el.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+            <div class="empty-icon">🏬</div><p>Henüz mağaza eklenmedi</p>
+            <button class="btn btn-primary" style="margin-top:14px" onclick="openModal('storeModal')">+ İlk Mağazayı Ekle</button>
+        </div>`;
+        return;
+    }
+    el.innerHTML = list.map(s => `
+        <div class="card" style="cursor:pointer;transition:border-color 0.2s ${selectedStoreId===s.id?';border-color:var(--teal)':''}"
+             onclick="selectStore(${s.id}, '${s.store_name}')">
+            <div class="card-body">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+                    <div style="width:44px;height:44px;border-radius:12px;background:var(--teal-glow);display:flex;align-items:center;justify-content:center;font-size:22px">🏬</div>
+                    <span class="badge ${s.is_active?'badge-green':'badge-gray'}">${s.is_active?'Aktif':'Pasif'}</span>
+                </div>
+                <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;margin-bottom:4px">${s.store_name}</div>
+                <div style="font-size:0.75rem;color:var(--text3);margin-bottom:14px">${s.category||'—'}</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                    <div style="background:var(--bg3);border-radius:8px;padding:8px;text-align:center">
+                        <div style="font-weight:700;color:var(--teal-l)">${s.branch_count||0}</div>
+                        <div style="font-size:0.65rem;color:var(--text3)">ŞUBE</div>
+                    </div>
+                    <div style="background:var(--bg3);border-radius:8px;padding:8px;text-align:center">
+                        <div style="font-weight:700;color:var(--amber-l)">${s.employee_count||0}</div>
+                        <div style="font-size:0.65rem;color:var(--text3)">ÇALIŞAN</div>
+                    </div>
+                </div>
+                <div style="display:flex;gap:6px;margin-top:12px">
+                    <button class="btn btn-ghost btn-sm" style="flex:1" onclick="event.stopPropagation();editStore(${s.id})">Düzenle</button>
+                    <button class="btn btn-primary btn-sm" style="flex:1" onclick="event.stopPropagation();selectStore(${s.id},'${s.store_name}')">Şubeler</button>
+                </div>
+            </div>
+        </div>`).join('');
+}
+
+async function selectStore(id, name) {
+    selectedStoreId = id;
+    document.getElementById('branchTitle').textContent = `🏬 ${name} — Şubeler`;
+    document.getElementById('branchSection').style.display = '';
+    loadBranches(id);
+    loadStores(); // kartları yenile (seçili highlight için)
+}
+
+async function loadBranches(storeId) {
+    try {
+        const branches = await get('/api/branches?store_id=' + storeId);
+        const tb = document.getElementById('branchTable');
+        if (!branches.length) {
+            tb.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text3)">Bu mağazada henüz şube yok</td></tr>`;
+            return;
+        }
+        tb.innerHTML = branches.map(b => `
+            <tr>
+                <td><strong style="color:var(--text)">${b.branch_name}</strong></td>
+                <td><code style="background:var(--bg3);padding:2px 6px;border-radius:4px;font-size:0.75rem">${b.branch_code||'—'}</code></td>
+                <td>${b.manager_name||'—'}</td>
+                <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${b.address||'—'}</td>
+                <td><span class="badge badge-green">Aktif</span></td>
+                <td><button class="btn btn-ghost btn-sm btn-icon">✏️</button></td>
+            </tr>`).join('');
+    } catch(e) { toast(e.message, 'error'); }
+}
+
+async function saveStore() {
+    const id = document.getElementById('editStoreId').value;
+    const body = {
+        store_name: document.getElementById('storeName').value.trim(),
+        category:   document.getElementById('storeCategory').value,
+        phone:      document.getElementById('storePhone').value,
+        email:      document.getElementById('storeEmail').value,
+        tax_no:     document.getElementById('storeTax').value,
+        address:    document.getElementById('storeAddress').value,
+        is_active:  document.getElementById('storeActive').value,
+    };
+    if (!body.store_name) { toast('Mağaza adı zorunlu', 'error'); return; }
+    try {
+        if (id) await put('/api/stores/' + id, body);
+        else    await post('/api/stores', body);
+        toast(id ? 'Mağaza güncellendi' : 'Mağaza oluşturuldu', 'success');
+        closeModal('storeModal');
+        loadStores();
+    } catch(e) { toast(e.message, 'error'); }
+}
+
+function editStore(id) {
+    const s = stores.find(x => x.id === id);
+    if (!s) return;
+    document.getElementById('editStoreId').value    = s.id;
+    document.getElementById('storeName').value      = s.store_name;
+    document.getElementById('storeCategory').value  = s.category || '';
+    document.getElementById('storePhone').value     = s.phone || '';
+    document.getElementById('storeEmail').value     = s.email || '';
+    document.getElementById('storeTax').value       = s.tax_no || '';
+    document.getElementById('storeAddress').value   = s.address || '';
+    document.getElementById('storeActive').value    = s.is_active ? '1' : '0';
+    document.getElementById('storeModalTitle').textContent = 'Mağaza Düzenle';
+    openModal('storeModal');
+}
+
+async function saveBranch() {
+    if (!selectedStoreId) { toast('Önce bir mağaza seçin', 'error'); return; }
+    const body = {
+        store_id:     selectedStoreId,
+        branch_name:  document.getElementById('branchName').value.trim(),
+        branch_code:  document.getElementById('branchCode').value.trim(),
+        manager_name: document.getElementById('branchManager').value.trim(),
+        phone:        document.getElementById('branchPhone').value.trim(),
+        address:      document.getElementById('branchAddress').value.trim(),
+    };
+    if (!body.branch_name) { toast('Şube adı zorunlu', 'error'); return; }
+    try {
+        await post('/api/branches', body);
+        toast('Şube eklendi', 'success');
+        closeModal('branchModal');
+        loadBranches(selectedStoreId);
+        loadStores();
+    } catch(e) { toast(e.message, 'error'); }
+}
+
+function filterStores() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    renderStores(stores.filter(s => s.store_name.toLowerCase().includes(q) || (s.category||'').toLowerCase().includes(q)));
+}
+
+// Mağaza modal açılınca formu sıfırla
+document.getElementById('storeModal').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeModal('storeModal');
+});
+
+loadStores();
+</script>
+</body>
+</html> 

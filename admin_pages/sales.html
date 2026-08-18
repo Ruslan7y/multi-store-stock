@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Şıkı — Satışlar</title>
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<div class="admin-layout">
+<aside class="sidebar">
+    <div class="sidebar-logo"><div class="logo-icon">🏪</div><div><div class="logo-text">Şıkı</div><div class="logo-sub">Stok Sistemi</div></div></div>
+    <nav class="sidebar-nav">
+        <div class="nav-group-label">Genel</div><a class="nav-item" href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+        <div class="nav-group-label">Yönetim</div>
+        <a class="nav-item" href="stores.html"><span class="nav-icon">🏬</span> Mağazalar</a>
+        <a class="nav-item" href="employees.html"><span class="nav-icon">👥</span> Çalışanlar</a>
+        <a class="nav-item" href="shifts.html"><span class="nav-icon">🕐</span> Puantaj</a>
+        <div class="nav-group-label">Stok</div>
+        <a class="nav-item" href="products.html"><span class="nav-icon">📦</span> Ürünler</a>
+        <a class="nav-item" href="stock.html"><span class="nav-icon">🗄️</span> Stok Takip</a>
+        <a class="nav-item" href="categories.html"><span class="nav-icon">🏷️</span> Kategoriler</a>
+        <div class="nav-group-label">Satış</div>
+        <a class="nav-item active" href="sales.html"><span class="nav-icon">💰</span> Satışlar</a>
+        <a class="nav-item" href="reports.html"><span class="nav-icon">📈</span> Raporlar</a>
+    </nav>
+    <div class="sidebar-footer"><div class="user-card" onclick="logout()"><div class="user-avatar" id="sidebar-avatar">A</div><div class="user-info"><div class="user-name" id="sidebar-username">Admin</div><div class="user-role" id="sidebar-role">admin</div></div><span style="margin-left:auto;color:var(--text3);font-size:12px">⏻</span></div></div>
+</aside>
+<div class="main-content">
+    <div class="topbar">
+        <div class="topbar-title">💰 Satış Yönetimi</div>
+        <div class="topbar-actions">
+            <input type="date" class="form-control" id="dateFrom" style="width:140px;padding:8px 12px">
+            <input type="date" class="form-control" id="dateTo" style="width:140px;padding:8px 12px">
+            <select class="form-control" id="filterBranch" style="width:150px;padding:8px 12px">
+                <option value="">Tüm Şubeler</option>
+            </select>
+            <button class="btn btn-ghost btn-sm" onclick="loadSales()">Filtrele</button>
+            <button class="btn btn-amber" onclick="openModal('newSaleModal')">+ Yeni Satış</button>
+        </div>
+    </div>
+    <div class="page-body">
+        <!-- Günlük özet -->
+        <div class="grid-4 mb-4" id="salesStats">
+            <div class="stat-card teal"><div class="stat-icon">💰</div><div class="stat-value" id="ss-revenue">—</div><div class="stat-label">Toplam Ciro</div></div>
+            <div class="stat-card amber"><div class="stat-icon">🧾</div><div class="stat-value" id="ss-count">—</div><div class="stat-label">Satış Adedi</div></div>
+            <div class="stat-card green"><div class="stat-icon">💳</div><div class="stat-value" id="ss-card">—</div><div class="stat-label">Kartlı Satış</div></div>
+            <div class="stat-card red"><div class="stat-icon">💵</div><div class="stat-value" id="ss-cash">—</div><div class="stat-label">Nakit Satış</div></div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Satış Listesi</span>
+                <span id="saleCount" style="font-size:0.78rem;color:var(--text3)"></span>
+            </div>
+            <div style="overflow-x:auto">
+                <table class="data-table">
+                    <thead><tr><th>Tarih/Saat</th><th>Şube</th><th>Kasiyer</th><th>Ürün Sayısı</th><th>Ara Toplam</th><th>KDV</th><th>İndirim</th><th>Toplam</th><th>Ödeme</th><th>Durum</th></tr></thead>
+                    <tbody id="salesTable">
+                        <tr><td colspan="10" style="text-align:center;padding:40px"><div class="spinner" style="margin:auto"></div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- YENİ SATIŞ MODAL -->
+<div class="modal-overlay" id="newSaleModal">
+<div class="modal" style="max-width:680px">
+    <div class="modal-header">
+        <span class="modal-title">🛒 Yeni Satış</span>
+        <button class="modal-close" onclick="closeModal('newSaleModal')">✕</button>
+    </div>
+    <div class="modal-body">
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Şube *</label>
+                <select class="form-control" id="saleBranch"><option value="">Seçiniz</option></select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Ödeme Tipi</label>
+                <select class="form-control" id="salePayment">
+                    <option value="nakit">💵 Nakit</option>
+                    <option value="kart">💳 Kredi/Banka Kartı</option>
+                    <option value="havale">🏦 Havale/EFT</option>
+                </select>
+            </div>
+        </div>
+
+        <div style="font-size:0.8rem;font-weight:700;color:var(--teal-l);margin:12px 0 8px;text-transform:uppercase;letter-spacing:1px">Ürünler</div>
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+            <select class="form-control" id="saleProduct" style="flex:2"><option value="">Ürün seçiniz</option></select>
+            <input type="number" class="form-control" id="saleQty" placeholder="Miktar" step="0.001" value="1" style="width:100px">
+            <button class="btn btn-teal" onclick="addSaleItem()" style="background:var(--teal);color:#fff;padding:10px 14px;border-radius:9px;border:none;cursor:pointer;font-weight:600">+ Ekle</button>
+        </div>
+        <table class="data-table" id="saleItemsTable" style="margin-bottom:12px">
+            <thead><tr><th>Ürün</th><th>Birim</th><th>Miktar</th><th>Fiyat</th><th>Toplam</th><th></th></tr></thead>
+            <tbody id="saleItemsBody"></tbody>
+        </table>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">İndirim (₺)</label>
+                <input type="number" class="form-control" id="saleDiscount" value="0" step="0.01">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Not</label>
+                <input type="text" class="form-control" id="saleNote">
+            </div>
+        </div>
+        <div style="background:var(--bg3);border-radius:10px;padding:14px;text-align:right">
+            <div style="font-size:0.85rem;color:var(--text3)">Ara Toplam: <strong id="calcSub">₺0.00</strong></div>
+            <div style="font-size:0.85rem;color:var(--text3)">KDV: <strong id="calcTax">₺0.00</strong></div>
+            <div style="font-size:1.1rem;font-weight:700;color:var(--amber-l);margin-top:6px">TOPLAM: <strong id="calcTotal">₺0.00</strong></div>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('newSaleModal')">İptal</button>
+        <button class="btn btn-amber" onclick="completeSale()">✓ Satışı Tamamla</button>
+    </div>
+</div>
+</div>
+
+<script src="admin.js"></script>
+<script>
+let salesData = [], saleItems = [], allProducts = [];
+
+async function init() {
+    const [branches, products] = await Promise.all([get('/api/branches'), get('/api/products')]);
+    allProducts = products;
+    const fb = document.getElementById('filterBranch');
+    const sb = document.getElementById('saleBranch');
+    const sp = document.getElementById('saleProduct');
+    branches.forEach(b => {
+        fb.innerHTML += `<option value="${b.id}">${b.branch_name}</option>`;
+        sb.innerHTML += `<option value="${b.id}">${b.branch_name}</option>`;
+    });
+    products.forEach(p => sp.innerHTML += `<option value="${p.id}" data-price="${p.unit_price}" data-unit="${p.unit}">${p.name} (${p.unit}) — ₺${fmt(p.unit_price)}</option>`);
+
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('dateFrom').value = today;
+    document.getElementById('dateTo').value   = today;
+    loadSales();
+}
+
+async function loadSales() {
+    const df = document.getElementById('dateFrom').value;
+    const dt = document.getElementById('dateTo').value;
+    const bid= document.getElementById('filterBranch').value;
+    let url = '/api/sales?';
+    if (df) url += 'date_from=' + df + '&';
+    if (dt) url += 'date_to='   + dt + '&';
+    if (bid)url += 'branch_id=' + bid;
+    try {
+        salesData = await get(url);
+        renderSales(salesData);
+        calcStats(salesData);
+        document.getElementById('saleCount').textContent = salesData.length + ' satış';
+    } catch(e) { toast(e.message, 'error'); }
+}
+
+function renderSales(list) {
+    const tb = document.getElementById('salesTable');
+    if (!list.length) {
+        tb.innerHTML = `<tr><td colspan="10"><div class="empty-state"><div class="empty-icon">🧾</div><p>Bu dönemde satış bulunamadı</p></div></td></tr>`;
+        return;
+    }
+    tb.innerHTML = list.map(s => `
+        <tr>
+            <td style="font-size:0.78rem">${fmtDateTime(s.sale_date)}</td>
+            <td>${s.branch_name||'—'}</td>
+            <td>${s.cashier_name||'—'}</td>
+            <td style="text-align:center">${s.item_count}</td>
+            <td>₺${fmt(s.subtotal)}</td>
+            <td>₺${fmt(s.tax_total)}</td>
+            <td style="color:var(--red)">-₺${fmt(s.discount)}</td>
+            <td style="font-weight:700;color:var(--amber-l)">₺${fmt(s.total)}</td>
+            <td><span class="badge ${s.payment_type==='kart'?'badge-blue':'badge-green'}">${s.payment_type}</span></td>
+            <td><span class="badge ${s.is_returned?'badge-red':'badge-green'}">${s.is_returned?'İade':'Tamamlandı'}</span></td>
+        </tr>`).join('');
+}
+
+function calcStats(list) {
+    const total = list.reduce((a,s) => a + parseFloat(s.total||0), 0);
+    const card  = list.filter(s => s.payment_type==='kart').reduce((a,s) => a + parseFloat(s.total||0), 0);
+    const cash  = list.filter(s => s.payment_type==='nakit').reduce((a,s) => a + parseFloat(s.total||0), 0);
+    document.getElementById('ss-revenue').textContent = '₺' + fmt(total);
+    document.getElementById('ss-count').textContent   = list.length;
+    document.getElementById('ss-card').textContent    = '₺' + fmt(card);
+    document.getElementById('ss-cash').textContent    = '₺' + fmt(cash);
+}
+
+// Satış oluşturma
+function addSaleItem() {
+    const sel = document.getElementById('saleProduct');
+    const opt = sel.options[sel.selectedIndex];
+    const qty = parseFloat(document.getElementById('saleQty').value);
+    if (!sel.value || !qty) { toast('Ürün ve miktar gerekli', 'error'); return; }
+    const price = parseFloat(opt.dataset.price);
+    const unit  = opt.dataset.unit;
+    saleItems.push({ product_id: parseInt(sel.value), name: opt.text.split('(')[0].trim(), unit, quantity: qty, unit_price: price, total: qty * price });
+    renderSaleItems();
+}
+
+function renderSaleItems() {
+    const tb = document.getElementById('saleItemsBody');
+    tb.innerHTML = saleItems.map((item, i) => `
+        <tr>
+            <td>${item.name}</td>
+            <td>${item.unit}</td>
+            <td>${item.quantity}</td>
+            <td>₺${fmt(item.unit_price)}</td>
+            <td style="font-weight:600;color:var(--amber-l)">₺${fmt(item.total)}</td>
+            <td><button onclick="removeSaleItem(${i})" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:16px">✕</button></td>
+        </tr>`).join('');
+    calcTotals();
+}
+
+function removeSaleItem(i) { saleItems.splice(i, 1); renderSaleItems(); }
+
+function calcTotals() {
+    const sub = saleItems.reduce((a,s) => a + s.total, 0);
+    const tax = sub * 0.18;
+    const dis = parseFloat(document.getElementById('saleDiscount').value) || 0;
+    const tot = sub + tax - dis;
+    document.getElementById('calcSub').textContent   = '₺' + fmt(sub);
+    document.getElementById('calcTax').textContent   = '₺' + fmt(tax);
+    document.getElementById('calcTotal').textContent = '₺' + fmt(tot);
+}
+document.addEventListener('input', e => { if (e.target.id === 'saleDiscount') calcTotals(); });
+
+async function completeSale() {
+    if (!saleItems.length) { toast('En az bir ürün ekleyin', 'error'); return; }
+    const bid = document.getElementById('saleBranch').value;
+    if (!bid) { toast('Şube seçin', 'error'); return; }
+    try {
+        const r = await post('/api/sales', {
+            branch_id:    parseInt(bid),
+            items:        saleItems,
+            payment_type: document.getElementById('salePayment').value,
+            discount:     parseFloat(document.getElementById('saleDiscount').value) || 0,
+            note:         document.getElementById('saleNote').value,
+        });
+        toast(`Satış tamamlandı! Toplam: ₺${fmt(r.total)}`, 'success');
+        saleItems = [];
+        renderSaleItems();
+        closeModal('newSaleModal');
+        loadSales();
+    } catch(e) { toast(e.message, 'error'); }
+}
+
+init();
+</script>
+</body>
+</html>

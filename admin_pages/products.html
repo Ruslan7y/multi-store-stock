@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Şıkı — Ürünler</title>
+<link rel="stylesheet" href="admin.css">
+<style>
+.barcode-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 10px 14px;
+    background: var(--amber-glow);
+    border: 1px solid var(--amber-d);
+    border-radius: 9px;
+    color: var(--amber-l);
+    font-size: 0.85rem; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+}
+.barcode-btn:hover { background: rgba(233,168,76,0.25); }
+
+#scannerModal .modal { max-width: 440px; }
+#scannerPreview {
+    width: 100%; border-radius: 10px;
+    background: #000; min-height: 260px;
+    display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+}
+#scannerPreview video { width: 100%; border-radius: 10px; }
+.scan-line {
+    position: absolute; left: 10%; right: 10%; height: 2px;
+    background: var(--amber); opacity: 0.8;
+    animation: scanMove 2s ease-in-out infinite;
+}
+@keyframes scanMove {
+    0%,100% { top: 20%; } 50% { top: 75%; }
+}
+</style>
+</head>
+<body>
+<div class="admin-layout">
+<aside class="sidebar">
+    <div class="sidebar-logo"><div class="logo-icon">🏪</div><div><div class="logo-text">Şıkı</div><div class="logo-sub">Stok Sistemi</div></div></div>
+    <nav class="sidebar-nav">
+        <div class="nav-group-label">Genel</div>
+        <a class="nav-item" href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+        <div class="nav-group-label">Yönetim</div>
+        <a class="nav-item" href="stores.html"><span class="nav-icon">🏬</span> Mağazalar</a>
+        <a class="nav-item" href="employees.html"><span class="nav-icon">👥</span> Çalışanlar</a>
+        <a class="nav-item" href="shifts.html"><span class="nav-icon">🕐</span> Puantaj</a>
+        <div class="nav-group-label">Stok</div>
+        <a class="nav-item active" href="products.html"><span class="nav-icon">📦</span> Ürünler</a>
+        <a class="nav-item" href="stock.html"><span class="nav-icon">🗄️</span> Stok Takip</a>
+        <a class="nav-item" href="categories.html"><span class="nav-icon">🏷️</span> Kategoriler</a>
+        <div class="nav-group-label">Satış</div>
+        <a class="nav-item" href="sales.html"><span class="nav-icon">💰</span> Satışlar</a>
+        <a class="nav-item" href="reports.html"><span class="nav-icon">📈</span> Raporlar</a>
+    </nav>
+    <div class="sidebar-footer"><div class="user-card" onclick="logout()"><div class="user-avatar" id="sidebar-avatar">A</div><div class="user-info"><div class="user-name" id="sidebar-username">Admin</div><div class="user-role" id="sidebar-role">admin</div></div><span style="margin-left:auto;color:var(--text3);font-size:12px">⏻</span></div></div>
+</aside>
+
+<div class="main-content">
+    <div class="topbar">
+        <div class="topbar-title">📦 Ürün Yönetimi</div>
+        <div class="topbar-actions">
+            <select class="form-control" id="filterStore" onchange="loadProducts()" style="width:150px;padding:8px 12px">
+                <option value="">Tüm Mağazalar</option>
+            </select>
+            <div class="search-bar">
+                <span>🔍</span>
+                <input type="text" id="searchInput" placeholder="Ürün veya barkod ara..." oninput="filterProducts()">
+            </div>
+            <button class="barcode-btn" onclick="openModal('scannerModal')">
+                📷 Barkod Tara
+            </button>
+            <button class="btn btn-primary" onclick="openAddModal()">+ Ürün Ekle</button>
+        </div>
+    </div>
+
+    <div class="page-body">
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Ürün Listesi</span>
+                <span id="prodCount" style="font-size:0.78rem;color:var(--text3)"></span>
+            </div>
+            <div style="overflow-x:auto">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Ürün</th>
+                            <th>Barkod</th>
+                            <th>Kategori</th>
+                            <th>Birim</th>
+                            <th>Satış Fiyatı</th>
+                            <th>Alış Fiyatı</th>
+                            <th>Min Stok</th>
+                            <th>KDV</th>
+                            <th>Durum</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="prodTable">
+                        <tr><td colspan="10" style="text-align:center;padding:40px"><div class="spinner" style="margin:auto"></div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- ÜRÜN MODAL -->
+<div class="modal-overlay" id="prodModal">
+<div class="modal" style="max-width:600px">
+    <div class="modal-header">
+        <span class="modal-title" id="prodModalTitle">Yeni Ürün</span>
+        <button class="modal-close" onclick="closeModal('prodModal')">✕</button>
+    </div>
+    <div class="modal-body">
+        <input type="hidden" id="editProdId">
+        <div class="form-row">
+            <div class="form-group" style="grid-column:1/-1">
+                <label class="form-label">Ürün Adı *</label>
+                <input type="text" class="form-control" id="prodName" placeholder="Ürün adını girin">
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Barkod</label>
+                <div style="display:flex;gap:6px">
+                    <input type="text" class="form-control" id="prodBarcode" placeholder="Barkod numarası">
+                    <button class="barcode-btn" onclick="openScanner('prodBarcode')" style="flex-shrink:0;padding:10px">📷</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Mağaza *</label>
+                <select class="form-control" id="prodStore" onchange="loadCatOptions()">
+                    <option value="">Seçiniz</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Kategori</label>
+                <select class="form-control" id="prodCategory"><option value="">Seçiniz</option></select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Birim *</label>
+                <select class="form-control" id="prodUnit"></select>
+            </div>
+        </div>
+        <div class="form-row-3">
+            <div class="form-group">
+                <label class="form-label">Satış Fiyatı (₺) *</label>
+                <input type="number" class="form-control" id="prodPrice" step="0.01" placeholder="0.00">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Alış Fiyatı (₺)</label>
+                <input type="number" class="form-control" id="prodCost" step="0.01" placeholder="0.00">
+            </div>
+            <div class="form-group">
+                <label class="form-label">KDV (%)</label>
+                <select class="form-control" id="prodTax">
+                    <option value="0">%0</option><option value="1">%1</option>
+                    <option value="8">%8</option><option value="18" selected>%18</option>
+                    <option value="20">%20</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Minimum Stok Uyarısı</label>
+                <input type="number" class="form-control" id="prodMinStock" placeholder="0" value="0">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Durum</label>
+                <select class="form-control" id="prodActive">
+                    <option value="1">Aktif</option>
+                    <option value="0">Pasif</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Açıklama</label>
+            <textarea class="form-control" id="prodDesc" placeholder="İsteğe bağlı açıklama"></textarea>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('prodModal')">İptal</button>
+        <button class="btn btn-primary" onclick="saveProduct()">Kaydet</button>
+    </div>
+</div>
+</div>
+
+<!-- BARKOD TARAYICI MODAL -->
+<div class="modal-overlay" id="scannerModal">
+<div class="modal">
+    <div class="modal-header">
+        <span class="modal-title">📷 Barkod / QR Tara</span>
+        <button class="modal-close" onclick="closeScanner()">✕</button>
+    </div>
+    <div class="modal-body">
+        <p style="font-size:0.82rem;color:var(--text3);margin-bottom:12px;text-align:center">
+            Kamerayı barkodun üzerine tutun. Telefon kamerası önerilir.
+        </p>
+        <div id="scannerPreview">
+            <video id="scannerVideo" autoplay playsinline></video>
+            <div class="scan-line"></div>
+        </div>
+        <div style="margin-top:14px">
+            <label class="form-label">Veya Manuel Girin</label>
+            <div style="display:flex;gap:8px">
+                <input type="text" class="form-control" id="manualBarcode" placeholder="Barkod numarasını girin">
+                <button class="btn btn-amber" onclick="useManualBarcode()">Ara</button>
+            </div>
+        </div>
+        <div id="scanResult" style="margin-top:12px;display:none">
+            <div style="background:var(--teal-glow);border:1px solid var(--teal);border-radius:8px;padding:12px;font-size:0.85rem">
+                <strong style="color:var(--teal-l)">✅ Bulunan Ürün:</strong>
+                <span id="scanResultText"></span>
+            </div>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeScanner()">Kapat</button>
+    </div>
+</div>
+</div>
+
+<!-- ZXing barkod kütüphanesi -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/zxing-js/0.20.0/index.min.js"></script>
+<script src="admin.js"></script>
+<script>
+let products = [], stores = [], scannerTarget = null, codeReader = null, scanning = false;
+
+async function init() {
+    stores = await get('/api/stores');
+    const fd = document.getElementById('filterStore');
+    const ps = document.getElementById('prodStore');
+    stores.forEach(s => {
+        fd.innerHTML += `<option value="${s.id}">${s.store_name}</option>`;
+        ps.innerHTML += `<option value="${s.id}">${s.store_name}</option>`;
+    });
+    document.getElementById('prodUnit').innerHTML = unitOptions();
+    loadProducts();
+}
+
+async function loadProducts() {
+    const sid = document.getElementById('filterStore').value;
+    try {
+        products = await get('/api/products' + (sid ? '?store_id=' + sid : ''));
+        renderTable(products);
+        document.getElementById('prodCount').textContent = products.length + ' ürün';
+    } catch(e) { toast(e.message, 'error'); }
+}
+
+function renderTable(list) {
+    const tb = document.getElementById('prodTable');
+    if (!list.length) {
+        tb.innerHTML = `<tr><td colspan="10"><div class="empty-state"><div class="empty-icon">📦</div><p>Ürün bulunamadı</p></div></td></tr>`;
+        return;
+    }
+    tb.innerHTML = list.map(p => `
+        <tr>
+            <td>
+                <div style="font-weight:600;color:var(--text)">${p.name}</div>
+                <div style="font-size:0.7rem;color:var(--text3)">${p.store_name}</div>
+            </td>
+            <td>
+                ${p.barcode ? `<code style="background:var(--bg3);padding:2px 7px;border-radius:5px;font-size:0.75rem">${p.barcode}</code>` : '—'}
+            </td>
+            <td>${p.category_name||'—'}</td>
+            <td><span class="badge badge-teal">${p.unit}</span></td>
+            <td style="color:var(--amber-l);font-weight:600">₺${fmt(p.unit_price)}</td>
+            <td style="color:var(--text3)">₺${fmt(p.cost_price)}</td>
+            <td>${p.min_stock}</td>
+            <td>%${p.tax_rate}</td>
+            <td><span class="badge ${p.is_active?'badge-green':'badge-red'}">${p.is_active?'Aktif':'Pasif'}</span></td>
+            <td>
+                <div style="display:flex;gap:4px">
+                    <button class="btn btn-ghost btn-sm btn-icon" onclick="editProduct(${p.id})" title="Düzenle">✏️</button>
+                    <a href="stock.html?product=${p.id}" class="btn btn-ghost btn-sm btn-icon" title="Stok">🗄️</a>
+                </div>
+            </td>
+        </tr>`).join('');
+}
+
+async function loadCatOptions() {
+    const sid = document.getElementById('prodStore').value;
+    const sel = document.getElementById('prodCategory');
+    sel.innerHTML = '<option value="">Seçiniz</option>';
+    if (!sid) return;
+    const cats = await get('/api/categories?store_id=' + sid);
+    cats.forEach(c => sel.innerHTML += `<option value="${c.id}">${c.name}</option>`);
+}
+
+function openAddModal() {
+    document.getElementById('editProdId').value = '';
+    document.getElementById('prodModalTitle').textContent = 'Yeni Ürün Ekle';
+    ['prodName','prodBarcode','prodDesc'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('prodPrice').value    = '';
+    document.getElementById('prodCost').value     = '';
+    document.getElementById('prodMinStock').value = '0';
+    document.getElementById('prodActive').value   = '1';
+    document.getElementById('prodUnit').innerHTML = unitOptions();
+    openModal('prodModal');
+}
+
+function editProduct(id) {
+    const p = products.find(x => x.id === id);
+    if (!p) return;
+    document.getElementById('editProdId').value     = p.id;
+    document.getElementById('prodModalTitle').textContent = 'Ürün Düzenle';
+    document.getElementById('prodName').value       = p.name;
+    document.getElementById('prodBarcode').value    = p.barcode || '';
+    document.getElementById('prodDesc').value       = p.description || '';
+    document.getElementById('prodPrice').value      = p.unit_price;
+    document.getElementById('prodCost').value       = p.cost_price;
+    document.getElementById('prodMinStock').value   = p.min_stock;
+    document.getElementById('prodActive').value     = p.is_active ? '1' : '0';
+    document.getElementById('prodUnit').innerHTML   = unitOptions(p.unit);
+    document.getElementById('prodStore').value      = p.store_id;
+    document.getElementById('prodTax').value        = p.tax_rate;
+    loadCatOptions().then(() => {
+        document.getElementById('prodCategory').value = p.category_id || '';
+    });
+    openModal('prodModal');
+}
+
+async function saveProduct() {
+    const id = document.getElementById('editProdId').value;
+    const body = {
+        store_id:    document.getElementById('prodStore').value,
+        category_id: document.getElementById('prodCategory').value || null,
+        barcode:     document.getElementById('prodBarcode').value.trim() || null,
+        name:        document.getElementById('prodName').value.trim(),
+        description: document.getElementById('prodDesc').value.trim(),
+        unit:        document.getElementById('prodUnit').value,
+        unit_price:  document.getElementById('prodPrice').value,
+        cost_price:  document.getElementById('prodCost').value,
+        tax_rate:    document.getElementById('prodTax').value,
+        min_stock:   document.getElementById('prodMinStock').value,
+        is_active:   document.getElementById('prodActive').value,
+    };
+    if (!body.name || !body.store_id) { toast('Ürün adı ve mağaza zorunlu', 'error'); return; }
+    try {
+        if (id) await put('/api/products/' + id, body);
+        else    await post('/api/products', body);
+        toast(id ? 'Ürün güncellendi' : 'Ürün eklendi', 'success');
+        closeModal('prodModal');
+        loadProducts();
+    } catch(e) { toast(e.message, 'error'); }
+}
+
+function filterProducts() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    renderTable(products.filter(p =>
+        p.name.toLowerCase().includes(q) || (p.barcode||'').includes(q)
+    ));
+}
+
+// ── BARKOD TARAYICI ──────────────────────────────────────────
+function openScanner(targetField) {
+    scannerTarget = targetField;
+    openModal('scannerModal');
+    startCamera();
+}
+
+async function startCamera() {
+    try {
+        if (typeof ZXing === 'undefined') {
+            toast('ZXing kütüphanesi yükleniyor...', 'info');
+            return;
+        }
+        codeReader = new ZXing.BrowserMultiFormatReader();
+        const video = document.getElementById('scannerVideo');
+        scanning = true;
+        await codeReader.decodeFromVideoDevice(null, video, (result, err) => {
+            if (result && scanning) {
+                scanning = false;
+                onBarcodeScanned(result.getText());
+            }
+        });
+    } catch(e) {
+        toast('Kamera açılamadı: ' + e.message, 'error');
+        document.getElementById('scannerPreview').innerHTML = '<div style="color:var(--text3);padding:40px;text-align:center">📷 Kamera erişimi reddedildi.<br>Manuel giriş yapabilirsiniz.</div>';
+    }
+}
+
+async function onBarcodeScanned(barcode) {
+    if (scannerTarget) {
+        document.getElementById(scannerTarget).value = barcode;
+        toast('Barkod okundu: ' + barcode, 'success');
+        closeScanner();
+        return;
+    }
+    // Ürün arama modunda
+    try {
+        const result = await get('/api/products?barcode=' + encodeURIComponent(barcode));
+        const resEl = document.getElementById('scanResult');
+        const resText = document.getElementById('scanResultText');
+        resEl.style.display = '';
+        if (result.length) {
+            resText.textContent = ` ${result[0].name} — ₺${fmt(result[0].unit_price)} (${result[0].unit})`;
+        } else {
+            resText.textContent = ` "${barcode}" — Ürün bulunamadı`;
+            resEl.querySelector('div').style.background = 'rgba(224,92,92,0.1)';
+            resEl.querySelector('div').style.borderColor = 'var(--red)';
+        }
+    } catch(e) {}
+}
+
+function useManualBarcode() {
+    const bc = document.getElementById('manualBarcode').value.trim();
+    if (bc) onBarcodeScanned(bc);
+}
+
+function closeScanner() {
+    scanning = false;
+    if (codeReader) { codeReader.reset(); codeReader = null; }
+    closeModal('scannerModal');
+    scannerTarget = null;
+}
+
+init();
+</script>
+</body>
+</html>

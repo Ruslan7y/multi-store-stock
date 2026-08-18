@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Şıkı — Puantaj</title>
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<div class="admin-layout">
+<aside class="sidebar">
+    <div class="sidebar-logo"><div class="logo-icon">🏪</div><div><div class="logo-text">Şıkı</div><div class="logo-sub">Stok Sistemi</div></div></div>
+    <nav class="sidebar-nav">
+        <div class="nav-group-label">Genel</div><a class="nav-item" href="dashboard.html"><span class="nav-icon">📊</span> Dashboard</a>
+        <div class="nav-group-label">Yönetim</div>
+        <a class="nav-item" href="stores.html"><span class="nav-icon">🏬</span> Mağazalar</a>
+        <a class="nav-item" href="employees.html"><span class="nav-icon">👥</span> Çalışanlar</a>
+        <a class="nav-item active" href="shifts.html"><span class="nav-icon">🕐</span> Puantaj</a>
+        <div class="nav-group-label">Stok</div>
+        <a class="nav-item" href="products.html"><span class="nav-icon">📦</span> Ürünler</a>
+        <a class="nav-item" href="stock.html"><span class="nav-icon">🗄️</span> Stok Takip</a>
+        <a class="nav-item" href="categories.html"><span class="nav-icon">🏷️</span> Kategoriler</a>
+        <div class="nav-group-label">Satış</div>
+        <a class="nav-item" href="sales.html"><span class="nav-icon">💰</span> Satışlar</a>
+        <a class="nav-item" href="reports.html"><span class="nav-icon">📈</span> Raporlar</a>
+    </nav>
+    <div class="sidebar-footer"><div class="user-card" onclick="logout()"><div class="user-avatar" id="sidebar-avatar">A</div><div class="user-info"><div class="user-name" id="sidebar-username">Admin</div><div class="user-role" id="sidebar-role">admin</div></div><span style="margin-left:auto;color:var(--text3);font-size:12px">⏻</span></div></div>
+</aside>
+<div class="main-content">
+    <div class="topbar">
+        <div class="topbar-title">🕐 Puantaj / Vardiya Takibi</div>
+        <div class="topbar-actions">
+            <input type="date" class="form-control" id="shiftDate" style="width:140px;padding:8px 12px">
+            <select class="form-control" id="filterBranch" style="width:150px;padding:8px 12px">
+                <option value="">Tüm Şubeler</option>
+            </select>
+            <button class="btn btn-ghost btn-sm" onclick="loadShifts()">Filtrele</button>
+            <button class="btn btn-primary" onclick="openModal('shiftModal')">+ Giriş Kaydet</button>
+        </div>
+    </div>
+    <div class="page-body">
+        <div class="grid-3 mb-4">
+            <div class="stat-card teal"><div class="stat-icon">👷</div><div class="stat-value" id="sh-active">—</div><div class="stat-label">Aktif Vardiya</div></div>
+            <div class="stat-card amber"><div class="stat-icon">🕐</div><div class="stat-value" id="sh-total">—</div><div class="stat-label">Toplam Vardiya</div></div>
+            <div class="stat-card green"><div class="stat-icon">⏱️</div><div class="stat-value" id="sh-hours">—</div><div class="stat-label">Toplam Saat</div></div>
+        </div>
+        <div class="card">
+            <div class="card-header"><span class="card-title">Vardiya Kayıtları</span></div>
+            <div style="overflow-x:auto">
+                <table class="data-table">
+                    <thead><tr><th>Çalışan</th><th>Şube</th><th>Giriş</th><th>Çıkış</th><th>Süre</th><th>Durum</th><th></th></tr></thead>
+                    <tbody id="shiftTable"><tr><td colspan="7" style="text-align:center;padding:40px"><div class="spinner" style="margin:auto"></div></td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+<div class="modal-overlay" id="shiftModal">
+<div class="modal">
+    <div class="modal-header"><span class="modal-title">Vardiya Girişi</span><button class="modal-close" onclick="closeModal('shiftModal')">✕</button></div>
+    <div class="modal-body">
+        <div class="form-group"><label class="form-label">Çalışan *</label>
+            <select class="form-control" id="shEmployee"><option value="">Seçiniz</option></select></div>
+        <div class="form-group"><label class="form-label">Şube *</label>
+            <select class="form-control" id="shBranch"><option value="">Seçiniz</option></select></div>
+    </div>
+    <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal('shiftModal')">İptal</button>
+        <button class="btn btn-primary" onclick="clockIn()">✓ Giriş Kaydet</button>
+    </div>
+</div>
+</div>
+
+<script src="admin.js"></script>
+<script>
+let shifts = [];
+async function init() {
+    const [branches, employees] = await Promise.all([get('/api/branches'), get('/api/employees')]);
+    const fb = document.getElementById('filterBranch');
+    const sb = document.getElementById('shBranch');
+    branches.forEach(b => { fb.innerHTML += `<option value="${b.id}">${b.branch_name}</option>`; sb.innerHTML += `<option value="${b.id}">${b.branch_name}</option>`; });
+    const se = document.getElementById('shEmployee');
+    employees.forEach(e => se.innerHTML += `<option value="${e.id}">${e.first_name} ${e.last_name}</option>`);
+    document.getElementById('shiftDate').value = new Date().toISOString().split('T')[0];
+    loadShifts();
+}
+async function loadShifts() {
+    const date = document.getElementById('shiftDate').value;
+    const bid  = document.getElementById('filterBranch').value;
+    let url = '/api/shifts?';
+    if (date) url += 'date=' + date + '&';
+    if (bid)  url += 'branch_id=' + bid;
+    try {
+        shifts = await get(url);
+        renderShifts(shifts);
+        document.getElementById('sh-total').textContent  = shifts.length;
+        document.getElementById('sh-active').textContent = shifts.filter(s => !s.clock_out).length;
+        const totalMin = shifts.reduce((a,s) => a + (s.duration_min||0), 0);
+        document.getElementById('sh-hours').textContent  = (totalMin/60).toFixed(1) + 'h';
+    } catch(e) { toast(e.message,'error'); }
+}
+function renderShifts(list) {
+    const tb = document.getElementById('shiftTable');
+    if (!list.length) { tb.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">🕐</div><p>Kayıt bulunamadı</p></div></td></tr>`; return; }
+    tb.innerHTML = list.map(s => `
+        <tr>
+            <td><strong style="color:var(--text)">${s.first_name} ${s.last_name}</strong></td>
+            <td>${s.branch_name||'—'}</td>
+            <td>${fmtDateTime(s.clock_in)}</td>
+            <td>${s.clock_out ? fmtDateTime(s.clock_out) : '<span style="color:var(--green)">Devam ediyor</span>'}</td>
+            <td>${s.duration_min ? Math.floor(s.duration_min/60)+'s '+( s.duration_min%60)+'dk' : '—'}</td>
+            <td><span class="badge ${s.clock_out?'badge-gray':'badge-green'}">${s.clock_out?'Bitti':'Aktif'}</span></td>
+            <td>${!s.clock_out ? `<button class="btn btn-danger btn-sm" onclick="clockOut(${s.id})">Çıkış</button>` : ''}</td>
+        </tr>`).join('');
+}
+async function clockIn() {
+    const eid = document.getElementById('shEmployee').value;
+    const bid = document.getElementById('shBranch').value;
+    if (!eid||!bid) { toast('Çalışan ve şube zorunlu','error'); return; }
+    try { await post('/api/shifts/clock-in', {employee_id:parseInt(eid),branch_id:parseInt(bid)}); toast('Giriş kaydedildi','success'); closeModal('shiftModal'); loadShifts(); } catch(e) { toast(e.message,'error'); }
+}
+async function clockOut(id) {
+    try { await post('/api/shifts/clock-out/'+id); toast('Çıkış kaydedildi','success'); loadShifts(); } catch(e) { toast(e.message,'error'); }
+}
+init();
+</script>
+</body>
+</html>

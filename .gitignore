@@ -1,0 +1,17 @@
+# Environment variables
+.env
+
+# Node.js
+node_modules/
+package-lock.json
+
+# Logs
+*.log
+npm-debug.log*
+
+# IDE
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db

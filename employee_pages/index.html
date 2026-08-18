@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Şıkı Stok — Çalışan</title>
+<link rel="stylesheet" href="emp.css">
+</head>
+<body>
+<div class="layout">
+
+<!-- ─── TOPBAR ──────────────────────────────────────────── -->
+<div class="topbar">
+    <span class="t-logo">🏪 Şıkı Stok</span>
+    <span class="t-spacer"></span>
+    <span class="t-clock" id="topClock"></span>
+</div>
+
+<div class="body-row">
+
+<!-- ─── SIDEBAR ─────────────────────────────────────────── -->
+<aside class="sidebar">
+    <div class="s-profile">
+        <div class="s-avatar" id="sAvatar">?</div>
+        <div class="s-name"    id="sName">Yükleniyor...</div>
+        <div class="s-pos"     id="sPos"></div>
+        <div class="s-branch"  id="sBranch"></div>
+        <div class="s-manager" id="sManager"></div>
+    </div>
+
+    <nav class="s-nav">
+        <div class="nav-item active" data-p="sale" onclick="goPage('sale')">
+            <span class="nav-icon">🛒</span> Satış Ekranı
+        </div>
+        <div class="nav-item" data-p="stock" onclick="goPage('stock')">
+            <span class="nav-icon">🗄️</span> Stok Yönetimi
+        </div>
+        <div class="nav-item" data-p="accept" onclick="goPage('accept')">
+            <span class="nav-icon">📦</span> Ürün Kabul
+            <span class="nav-badge" id="acceptBadge" style="display:none">0</span>
+        </div>
+        <div class="nav-item" data-p="shifts" onclick="goPage('shifts')">
+            <span class="nav-icon">🕐</span> Vardiyam
+        </div>
+    </nav>
+
+    <div class="s-footer">
+        <div class="mesai-box">
+            <div class="mesai-lbl">Aktif Mesai</div>
+            <div class="mesai-val" id="timerSidebar">00:00:00</div>
+        </div>
+        <button class="btn btn-red w-full btn-sm" onclick="clockOut()">⏻ Çıkış Yap</button>
+    </div>
+</aside>
+
+<!-- ─── CONTENT ──────────────────────────────────────────── -->
+<div class="content" id="mainContent">
+
+<!-- ════════════════════════════════════════
+     SATIŞ EKRANI
+════════════════════════════════════════ -->
+<div class="page active" id="page-sale">
+
+    <div class="barcode-bar mode-sale" id="bbSale">
+        <div class="b-dot"></div>
+        <input type="text" id="bcSale"
+               placeholder="Barkod okut veya ürün adı yaz..."
+               oninput="onSaleInput(this.value)"
+               onkeydown="if(event.key==='Enter'&&this.value.trim())addByBarcode(this.value.trim())">
+        <span class="b-tag">💳 Satış</span>
+    </div>
+
+    <div class="search-results" id="saleResults"></div>
+
+    <div class="card" style="margin-bottom:12px">
+        <div class="card-head">
+            <span class="card-title">🛒 Sepet</span>
+            <div style="display:flex;gap:7px;align-items:center">
+                <span id="cartCount" style="font-size:0.72rem;color:var(--text3)">0 kalem</span>
+                <button class="btn btn-red btn-sm" onclick="clearCart()">Temizle</button>
+            </div>
+        </div>
+        <div class="card-body" id="cartBody">
+            <div class="empty-state" style="padding:18px">
+                <div class="empty-icon">🛒</div>
+                <p>Barkod okut veya ürün ara</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="total-card">
+        <div class="total-row"><span>Ara Toplam</span><span id="tSub">₺0,00</span></div>
+        <div class="total-row"><span>KDV (%18)</span><span id="tTax">₺0,00</span></div>
+        <div class="total-row">
+            <span>İndirim</span>
+            <div style="display:flex;align-items:center;gap:5px">
+                <span style="color:var(--text3)">-₺</span>
+                <input type="number" id="discount" value="0" min="0"
+                    style="width:68px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:4px 7px;color:var(--text);text-align:right;font-size:0.84rem"
+                    oninput="calcCart()">
+            </div>
+        </div>
+        <div class="total-final"><span>TOPLAM</span><span id="tTotal">₺0,00</span></div>
+    </div>
+
+    <div class="pay-grid">
+        <button class="pay-btn pay-cash" onclick="completeSale('nakit')">
+            <span style="font-size:1.4rem">💵</span> Nakit
+        </button>
+        <button class="pay-btn pay-card" onclick="completeSale('kart')">
+            <span style="font-size:1.4rem">💳</span> Kart
+        </button>
+        <button class="pay-btn pay-bank" onclick="completeSale('havale')">
+            <span style="font-size:1.4rem">🏦</span> Havale
+        </button>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     STOK YÖNETİMİ
+════════════════════════════════════════ -->
+<div class="page" id="page-stock">
+
+    <div class="barcode-bar mode-stock" id="bbStock">
+        <div class="b-dot"></div>
+        <input type="text" id="bcStock"
+               placeholder="Barkod okut veya ürün adı ara..."
+               oninput="filterStock(this.value)"
+               onkeydown="if(event.key==='Enter'&&this.value.trim())highlightStock(this.value.trim())">
+        <span class="b-tag">🔍 Ara</span>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+        <div class="card-head">
+            <span class="card-title">📦 Şubem — Stok</span>
+            <div style="display:flex;gap:8px;align-items:center">
+                <label style="display:flex;align-items:center;gap:5px;font-size:0.74rem;color:var(--text2);cursor:pointer">
+                    <input type="checkbox" id="onlyLow" onchange="filterStock()"> Kritik
+                </label>
+                <span id="stockLbl" style="font-size:0.72rem;color:var(--text3)"></span>
+            </div>
+        </div>
+        <div style="overflow-x:auto">
+            <table class="table">
+                <thead><tr><th>Ürün</th><th>Stok</th><th>Min</th><th>Fiyat</th><th>Durum</th></tr></thead>
+                <tbody id="stockBody">
+                    <tr><td colspan="5" style="text-align:center;padding:28px">
+                        <div class="spinner" style="margin:auto"></div>
+                    </td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Diğer şubelerde ara -->
+    <div class="card">
+        <div class="card-head"><span class="card-title">🔎 Diğer Şubelerde Var mı?</span></div>
+        <div class="card-body">
+            <div style="display:flex;gap:8px">
+                <input type="text" class="form-ctrl" id="crossQ" placeholder="Ürün adı veya barkod..." style="flex:1">
+                <button class="btn btn-ghost btn-sm" onclick="searchCross()">Ara</button>
+            </div>
+            <div id="crossRes" style="margin-top:10px"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     ÜRÜN KABUL
+════════════════════════════════════════ -->
+<div class="page" id="page-accept">
+
+    <div class="barcode-bar mode-accept" id="bbAccept">
+        <div class="b-dot"></div>
+        <input type="text" id="bcAccept"
+               placeholder="Ürünü barkodla okut..."
+               onkeydown="if(event.key==='Enter'&&this.value.trim()){scanAccept(this.value.trim());this.value=''}">
+        <span class="b-tag">📦 Kabul</span>
+    </div>
+    <p style="font-size:0.74rem;color:var(--text3);margin:-10px 0 14px 4px">
+        Sevkiyat seçin → ürünleri birer birer okutun → tamamlayın
+    </p>
+
+    <div id="acceptContent">
+        <div class="empty-state"><div class="spinner"></div></div>
+    </div>
+</div>
+
+<!-- ════════════════════════════════════════
+     VARDİYAM
+════════════════════════════════════════ -->
+<div class="page" id="page-shifts">
+    <div class="card" style="margin-bottom:14px">
+        <div class="card-body" style="text-align:center;padding:28px">
+            <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:2.8rem;color:var(--green);letter-spacing:3px" id="timerBig">00:00:00</div>
+            <div style="color:var(--text3);font-size:0.74rem;margin:7px 0 18px;letter-spacing:1px;text-transform:uppercase">Aktif Mesai Süresi</div>
+            <button class="btn btn-red w-full" onclick="clockOut()">🔴 Vardiyayı Bitir &amp; Çıkış</button>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-head"><span class="card-title">📅 Geçmiş Vardiyalarım</span></div>
+        <div style="overflow-x:auto">
+            <table class="table">
+                <thead><tr><th>Tarih</th><th>Giriş</th><th>Çıkış</th><th>Süre</th><th>Şube</th></tr></thead>
+                <tbody id="shiftsBody">
+                    <tr><td colspan="5" style="text-align:center;padding:24px">
+                        <div class="spinner" style="margin:auto"></div>
+                    </td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+</div><!-- content -->
+</div><!-- body-row -->
+</div><!-- layout -->
+
+<script src="emp.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════
+let myBranchId   = null;
+let myStockData  = [];
+let cart         = [];
+let activeShipId = null;
+let activeShipItems = [];
+
+// ═══════════════════════════════════════════════════════
+//  SAYFA GEÇİŞİ + BARKOD OTOFOKUS
+// ═══════════════════════════════════════════════════════
+function goPage(p) {
+    document.querySelectorAll('.nav-item').forEach(i => i.classList.toggle('active', i.dataset.p === p));
+    document.querySelectorAll('.page').forEach(pg => pg.classList.toggle('active', pg.id === 'page-' + p));
+    localStorage.setItem('emp_page', p);
+
+    // Hangi sayfadaysan o barkod kutusuna otofokus
+    const focusMap = { sale:'bcSale', stock:'bcStock', accept:'bcAccept' };
+    if (focusMap[p]) setTimeout(() => document.getElementById(focusMap[p])?.focus(), 200);
+
+    if (p === 'stock')  renderStockTable(myStockData);
+    if (p === 'accept') loadAccept();
+    if (p === 'shifts') loadShifts();
+}
+
+// ═══════════════════════════════════════════════════════
+//  SATIŞ — Barkod akıllı: Enter → sepete ekle, yazarken arama
+// ═══════════════════════════════════════════════════════
+let saleDebounce;
+function onSaleInput(q) {
+    clearTimeout(saleDebounce);
+    saleDebounce = setTimeout(() => {
+        const el = document.getElementById('saleResults');
+        if (!q.trim()) { el.innerHTML = ''; return; }
+        const hits = myStockData.filter(s =>
+            s.product_name.toLowerCase().includes(q.toLowerCase()) || (s.barcode||'').includes(q)
+        ).slice(0, 7);
+        if (!hits.length) { el.innerHTML = '<div style="color:var(--text3);font-size:0.8rem;padding:7px">Ürün bulunamadı</div>'; return; }
+        el.innerHTML = hits.map(p => `
+            <div class="search-item" onclick="addToCart(${p.product_id},'${esc(p.product_name)}',${p.unit_price},'${p.unit}')">
+                <div>
+                    <div style="font-weight:600;font-size:0.84rem">${p.product_name}</div>
+                    <div style="font-size:0.68rem;color:var(--text3)">
+                        Stok: <b style="color:${p.is_low_stock?'var(--red)':'var(--text)'}">${fmt(p.current_stock,0)}</b> ${p.unit}
+                        ${p.barcode ? ' · ' + p.barcode : ''}
+                        ${p.is_low_stock ? ' ⚠️' : ''}
+                    </div>
+                </div>
+                <div style="font-weight:700;color:var(--amber);font-size:0.9rem">₺${fmt(p.unit_price)}</div>
+            </div>`).join('');
+    }, 180);
+}
+
+function addByBarcode(bc) {
+    const found = myStockData.find(s => s.barcode === bc);
+    if (found) {
+        addToCart(found.product_id, found.product_name, found.unit_price, found.unit);
+        document.getElementById('bcSale').value = '';
+        document.getElementById('saleResults').innerHTML = '';
+        document.getElementById('bcSale').focus();
+    } else {
+        // Barkod yoksa metin araması yap
+        onSaleInput(bc);
+    }
+}
+
+function addToCart(id, name, price, unit) {
+    const i = cart.findIndex(x => x.id === id);
+    if (i >= 0) cart[i].qty++;
+    else cart.push({ id, name, price, unit, qty:1 });
+    document.getElementById('saleResults').innerHTML = '';
+    document.getElementById('bcSale').value = '';
+    document.getElementById('bcSale').focus();
+    renderCart();
+}
+
+function changeQty(id, d) {
+    const i = cart.findIndex(x => x.id === id);
+    if (i < 0) return;
+    cart[i].qty += d;
+    if (cart[i].qty <= 0) cart.splice(i, 1);
+    renderCart();
+}
+
+function clearCart() { cart = []; renderCart(); }
+
+function renderCart() {
+    const el  = document.getElementById('cartBody');
+    const cnt = document.getElementById('cartCount');
+    const total = cart.reduce((a,i) => a + i.qty, 0);
+    if (cnt) cnt.textContent = total + ' kalem';
+
+    if (!cart.length) {
+        el.innerHTML = `<div class="empty-state" style="padding:18px">
+            <div class="empty-icon">🛒</div><p>Barkod okut veya ürün ara</p></div>`;
+        calcCart(); return;
+    }
+    el.innerHTML = cart.map(item => `
+        <div class="cart-row">
+            <div class="cart-name">
+                <div class="cn">${item.name}</div>
+                <div class="cs">₺${fmt(item.price)} / ${item.unit}</div>
+            </div>
+            <div class="qty-ctrl">
+                <button class="qty-btn" onclick="changeQty(${item.id},-1)">−</button>
+                <span class="qty-n">${item.qty}</span>
+                <button class="qty-btn" onclick="changeQty(${item.id},+1)">+</button>
+            </div>
+            <div class="cart-price">₺${fmt(item.price * item.qty)}</div>
+        </div>`).join('');
+    calcCart();
+}
+
+function calcCart() {
+    const sub = cart.reduce((a,i) => a + i.price * i.qty, 0);
+    const tax = sub * 0.18;
+    const dis = parseFloat(document.getElementById('discount').value) || 0;
+    const tot = Math.max(0, sub + tax - dis);
+    document.getElementById('tSub').textContent   = '₺' + fmt(sub);
+    document.getElementById('tTax').textContent   = '₺' + fmt(tax);
+    document.getElementById('tTotal').textContent = '₺' + fmt(tot);
+}
+
+async function completeSale(type) {
+    if (!cart.length)  { toast('Sepet boş', 'e'); return; }
+    if (!myBranchId)   { toast('Şube bilgisi yüklenemedi', 'e'); return; }
+    const dis = parseFloat(document.getElementById('discount').value) || 0;
+    try {
+        const r = await post('/api/sales', {
+            branch_id:    myBranchId,
+            items:        cart.map(i => ({ product_id:i.id, quantity:i.qty, unit_price:i.price, unit:i.unit })),
+            payment_type: type,
+            discount:     dis
+        });
+        const icons = { nakit:'💵', kart:'💳', havale:'🏦' };
+        toast(`${icons[type]||'✅'} Satış tamamlandı — ₺${fmt(r.total)}`, 's');
+        cart = []; renderCart();
+        document.getElementById('discount').value = 0;
+        myStockData = await get('/api/my-stock');
+        document.getElementById('bcSale').focus();
+    } catch(e) { toast(e.message, 'e'); }
+}
+
+// ═══════════════════════════════════════════════════════
+//  STOK — Barkod: arama + highlight
+// ═══════════════════════════════════════════════════════
+async function loadStock() {
+    myStockData = await get('/api/my-stock');
+    renderStockTable(myStockData);
+}
+
+function filterStock(q) {
+    q = q !== undefined ? q : (document.getElementById('bcStock')?.value || '');
+    const low = document.getElementById('onlyLow')?.checked;
+    let data  = myStockData;
+    if (q.trim()) data = data.filter(s =>
+        s.product_name.toLowerCase().includes(q.toLowerCase()) || (s.barcode||'').includes(q)
+    );
+    if (low) data = data.filter(s => s.is_low_stock);
+    renderStockTable(data);
+}
+
+function highlightStock(bc) {
+    // Barkod Enter ile arama — varsa öne al ve bildir
+    const found = myStockData.find(s => s.barcode === bc);
+    if (found) {
+        document.getElementById('bcStock').value = found.product_name;
+        filterStock(found.product_name);
+        toast(`📦 ${found.product_name} — ${fmt(found.current_stock,0)} ${found.unit}`, 'i');
+    } else {
+        filterStock(bc);
+    }
+}
+
+function renderStockTable(data) {
+    const tb  = document.getElementById('stockBody');
+    const lbl = document.getElementById('stockLbl');
+    if (lbl) lbl.textContent = data.length + ' ürün';
+    if (!data.length) {
+        tb.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="empty-icon">📦</div><p>Bulunamadı</p></div></td></tr>`;
+        return;
+    }
+    tb.innerHTML = data.map(s => {
+        const pct   = s.min_stock > 0 ? Math.min(100, (s.current_stock / (s.min_stock * 2)) * 100) : 70;
+        const color = s.is_low_stock ? 'var(--red)' : s.current_stock < s.min_stock * 1.5 ? 'var(--amber)' : 'var(--green)';
+        return `<tr>
+            <td>
+                <div style="font-weight:600;color:var(--text)">${s.product_name}</div>
+                ${s.barcode ? `<div style="font-size:0.66rem;color:var(--text3)">${s.barcode}</div>` : ''}
+            </td>
+            <td>
+                <div style="font-weight:700;color:${color}">${fmt(s.current_stock,0)} <span style="font-size:0.72rem;font-weight:400;color:var(--text3)">${s.unit}</span></div>
+                <div class="stock-bar"><div class="stock-fill" style="width:${pct}%;background:${color}"></div></div>
+            </td>
+            <td style="color:var(--text3)">${s.min_stock}</td>
+            <td style="color:var(--amber)">₺${fmt(s.unit_price)}</td>
+            <td>${s.is_low_stock
+                ? '<span class="badge badge-red">⚠️ Kritik</span>'
+                : '<span class="badge badge-green">✓ Yeterli</span>'}</td>
+        </tr>`;
+    }).join('');
+}
+
+async function searchCross() {
+    const q  = document.getElementById('crossQ').value.trim();
+    const el = document.getElementById('crossRes');
+    if (!q) return;
+    el.innerHTML = '<div class="empty-state" style="padding:12px"><div class="spinner" style="margin:auto"></div></div>';
+    try {
+        const all    = await get('/api/stock?search=' + encodeURIComponent(q));
+        const others = all.filter(s => s.branch_id !== myBranchId);
+        if (!others.length) {
+            el.innerHTML = '<div style="color:var(--text3);font-size:0.8rem;padding:8px">Diğer şubelerde bulunamadı</div>';
+            return;
+        }
+        el.innerHTML = others.map(s => `
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 11px;background:var(--bg3);border-radius:8px;margin-bottom:4px">
+                <div>
+                    <div style="font-weight:600;font-size:0.83rem">${s.product_name}</div>
+                    <div style="font-size:0.7rem;color:var(--text3)">${s.store_name||''} · ${s.branch_name||''}</div>
+                </div>
+                <span class="badge ${s.current_stock > 0 ? 'badge-green' : 'badge-gray'}">
+                    ${s.current_stock > 0 ? '✓ Var' : '✗ Yok'}
+                </span>
+            </div>`).join('');
+    } catch(e) { toast(e.message, 'e'); }
+}
+
+// ═══════════════════════════════════════════════════════
+//  ÜRÜN KABUL — Barkod: her okutmada stok +1
+// ═══════════════════════════════════════════════════════
+async function loadAccept() {
+    const el = document.getElementById('acceptContent');
+    el.innerHTML = '<div class="empty-state"><div class="spinner"></div></div>';
+    try {
+        const ships   = await get('/api/my-shipments');
+        const pending = ships.filter(s => s.status === 'yolda' || s.status === 'teslim_bekleniyor');
+
+        // Badge güncelle
+        const b = document.getElementById('acceptBadge');
+        if (b) { b.style.display = pending.length ? '' : 'none'; b.textContent = pending.length; }
+
+        if (!pending.length) {
+            activeShipId = null; activeShipItems = [];
+            el.innerHTML = `<div class="empty-state">
+                <div class="empty-icon">✅</div>
+                <p>Bekleyen sevkiyat yok</p></div>`;
+            return;
+        }
+
+        // Tek varsa direkt seç
+        if (pending.length === 1) { selectShip(pending[0].id); return; }
+
+        el.innerHTML = pending.map(sh => `
+            <div class="card" style="margin-bottom:10px">
+                <div class="card-body" style="display:flex;align-items:center;gap:12px">
+                    <div style="font-size:2rem">🚚</div>
+                    <div style="flex:1">
+                        <div style="font-weight:700">#${sh.id} — ${sh.from_branch_name||'Merkez'} → Şubem</div>
+                        <div style="font-size:0.72rem;color:var(--text3)">${sh.item_count} ürün · ${fmtDateTime(sh.created_at)}</div>
+                    </div>
+                    <button class="btn btn-green btn-sm" onclick="selectShip(${sh.id})">Seç</button>
+                </div>
+            </div>`).join('');
+    } catch(e) { toast(e.message, 'e'); }
+}
+
+async function selectShip(id) {
+    activeShipId = id;
+    try {
+        const sh = await get('/api/shipments/' + id);
+        activeShipItems = sh.items;
+        renderAccept(sh.items);
+        document.getElementById('bcAccept').focus();
+        toast(`📦 Sevkiyat #${id} aktif. Ürünleri okutun!`, 'i');
+    } catch(e) { toast(e.message, 'e'); }
+}
+
+function renderAccept(items) {
+    const done = items.filter(i => i.status === 'tamam').length;
+    const pct  = items.length ? Math.round(done / items.length * 100) : 0;
+
+    document.getElementById('acceptContent').innerHTML = `
+        <div class="card">
+            <div class="card-head">
+                <span class="card-title">🚚 Sevkiyat #${activeShipId}</span>
+                <span style="font-size:0.75rem;color:var(--text3)">${done}/${items.length} tamamlandı</span>
+            </div>
+            <div class="card-body">
+                <div class="progress-bar" style="margin-bottom:14px">
+                    <div class="progress-fill" style="width:${pct}%"></div>
+                </div>
+
+                ${items.map(item => {
+                    const recv = item.quantity_received || 0;
+                    const cls  = item.status==='tamam' ? 'done' : item.status==='eksik' ? 'short' : '';
+                    const clr  = {tamam:'var(--green)',eksik:'var(--red)',fazla:'var(--amber)',bekliyor:'var(--text3)'}[item.status]||'var(--text3)';
+                    return `
+                    <div class="accept-card ${cls}" id="aItem-${item.id}">
+                        <div style="display:flex;align-items:center;gap:8px">
+                            <div style="flex:1">
+                                <div style="font-weight:600;font-size:0.85rem">${item.product_name}</div>
+                                ${item.barcode ? `<code style="font-size:0.66rem;color:var(--text3)">${item.barcode}</code>` : ''}
+                            </div>
+                            <div style="text-align:right">
+                                <div style="font-weight:700;color:${clr};font-size:0.92rem">${fmt(recv,0)} / ${fmt(item.quantity_sent,0)} <span style="font-size:0.72rem;font-weight:400">${item.unit}</span></div>
+                                <span class="badge" style="background:${clr}22;color:${clr}">${item.status}</span>
+                            </div>
+                        </div>
+                        ${item.status !== 'tamam' ? `
+                        <div style="display:flex;gap:6px;margin-top:8px">
+                            <input type="number" id="mq-${item.id}" placeholder="Miktar"
+                                   value="${item.quantity_sent}"
+                                   style="width:80px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:5px 8px;color:var(--text);font-size:0.82rem">
+                            <button class="btn btn-ghost btn-sm" onclick="manAccept(${item.id})">Onayla</button>
+                            <button class="btn btn-green btn-sm" onclick="fullAccept(${item.id})">Tam Kabul</button>
+                        </div>` : ''}
+                    </div>`;
+                }).join('')}
+
+                <div style="display:flex;gap:8px;margin-top:14px">
+                    <button class="btn btn-ghost" style="flex:1" onclick="loadAccept()">← Geri</button>
+                    <button class="btn btn-green" style="flex:2" onclick="finalizeAccept()">🏁 Teslimi Tamamla</button>
+                </div>
+            </div>
+        </div>`;
+}
+
+// Barkod okutunca stok +1 artar, sevkiyat kaydı güncellenir
+async function scanAccept(bc) {
+    if (!activeShipId) { toast('Önce bir sevkiyat seçin', 'e'); return; }
+    try {
+        const r = await post(`/api/shipments/${activeShipId}/scan`, { barcode: bc, quantity: 1 });
+        const icon = r.status === 'tamam' ? '✅' : '📦';
+        toast(`${icon} ${r.received}/${r.sent} · ${r.status}`, r.status==='tamam'?'s':'i');
+        const sh = await get('/api/shipments/' + activeShipId);
+        activeShipItems = sh.items;
+        renderAccept(sh.items);
+        document.getElementById('bcAccept').focus();
+    } catch(e) { toast(e.message, 'e'); }
+}
+
+async function manAccept(itemId) {
+    const item = activeShipItems.find(i => i.id === itemId);
+    if (!item) return;
+    const qty = parseFloat(document.getElementById('mq-' + itemId)?.value || 0);
+    if (!qty) { toast('Miktar girin', 'e'); return; }
+    try {
+        await post('/api/stock/movement', {
+            product_id: item.product_id, branch_id: myBranchId,
+            movement_type: 'giris', quantity: qty,
+            note: 'Sevkiyat #' + activeShipId + ' kabul'
+        });
+        item.quantity_received = (item.quantity_received || 0) + qty;
+        item.status = item.quantity_received >= item.quantity_sent ? 'tamam' : 'eksik';
+        renderAccept(activeShipItems);
+        toast(`✅ ${qty} ${item.unit} kabul edildi`, 's');
+    } catch(e) { toast(e.message, 'e'); }
+}
+
+async function fullAccept(itemId) {
+    const item = activeShipItems.find(i => i.id === itemId);
+    if (!item) return;
+    const rem = item.quantity_sent - (item.quantity_received || 0);
+    if (rem <= 0) return;
+    try {
+        await post('/api/stock/movement', {
+            product_id: item.product_id, branch_id: myBranchId,
+            movement_type: 'giris', quantity: rem,
+            note: 'Sevkiyat #' + activeShipId + ' tam kabul'
+        });
+        item.quantity_received = item.quantity_sent;
+        item.status = 'tamam';
+        renderAccept(activeShipItems);
+        toast(`✅ Tam kabul: ${item.product_name}`, 's');
+    } catch(e) { toast(e.message, 'e'); }
+}
+
+async function finalizeAccept() {
+    if (!activeShipId) return;
+    if (!confirm('Teslim almayı tamamlamak istiyor musunuz?\nEksik ürünler raporlanacak.')) return;
+    try {
+        const r = await post(`/api/shipments/${activeShipId}/complete`);
+        toast(r.message, r.status === 'tamamlandi' ? 's' : 'i');
+        activeShipId = null; activeShipItems = [];
+        myStockData  = await get('/api/my-stock');
+        loadAccept();
+    } catch(e) { toast(e.message, 'e'); }
+}
+
+// ═══════════════════════════════════════════════════════
+//  VARDİYA GEÇMİŞİ
+// ═══════════════════════════════════════════════════════
+async function loadShifts() {
+    try {
+        const me = await get('/api/me');
+        if (!me.id) return;
+        const shifts = await get('/api/shifts?employee_id=' + me.id);
+        const tb = document.getElementById('shiftsBody');
+        if (!shifts.length) {
+            tb.innerHTML = `<tr><td colspan="5"><div class="empty-state"><div class="empty-icon">🕐</div><p>Kayıt yok</p></div></td></tr>`;
+            return;
+        }
+        tb.innerHTML = shifts.map(s => `
+            <tr>
+                <td>${fmtDate(s.clock_in)}</td>
+                <td style="color:var(--green)">${fmtTime(s.clock_in)}</td>
+                <td style="color:${s.clock_out?'var(--text2)':'var(--green)'}">
+                    ${s.clock_out ? fmtTime(s.clock_out) : '⏳ Devam'}
+                </td>
+                <td style="color:var(--text2)">
+                    ${s.duration_min ? Math.floor(s.duration_min/60)+'s '+(s.duration_min%60)+'dk' : '—'}
+                </td>
+                <td style="font-size:0.77rem">${s.branch_name}</td>
+            </tr>`).join('');
+    } catch(e) { console.error(e); }
+}
+
+// ═══════════════════════════════════════════════════════
+//  YARDIMCI
+// ═══════════════════════════════════════════════════════
+function esc(s) { return s.replace(/'/g,"\\'").replace(/"/g,'&quot;'); }
+
+// ═══════════════════════════════════════════════════════
+//  BAŞLAT
+// ═══════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', async () => {
+    if (!authGuard()) return;
+
+    const me = await loadProfile();
+    myBranchId = me.branch_id;
+
+    await checkShift();
+
+    myStockData = await get('/api/my-stock').catch(() => []);
+
+    // Bekleyen sevkiyat badge
+    get('/api/my-shipments').then(ships => {
+        const n = ships.filter(s => s.status === 'yolda' || s.status === 'teslim_bekleniyor').length;
+        const b = document.getElementById('acceptBadge');
+        if (b && n > 0) { b.style.display = ''; b.textContent = n; }
+    }).catch(()=>{});
+
+    // Son açık sayfa
+    const last = localStorage.getItem('emp_page') || 'sale';
+    goPage(last);
+});
+</script>
+</body>
+</html>

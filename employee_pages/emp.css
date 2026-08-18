@@ -1,0 +1,295 @@
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap');
+
+:root {
+    --bg:         #080e1a;
+    --bg2:        #0c1422;
+    --bg3:        #111d30;
+    --surface:    #162035;
+    --surface2:   #1c2a42;
+    --border:     rgba(255,255,255,0.07);
+    --border2:    rgba(255,255,255,0.12);
+
+    --green:      #00e676;
+    --green-d:    #00b85c;
+    --green-dim:  rgba(0,230,118,0.12);
+    --teal:       #00bcd4;
+    --teal-dim:   rgba(0,188,212,0.12);
+    --amber:      #ffab40;
+    --amber-dim:  rgba(255,171,64,0.12);
+    --red:        #ff5252;
+    --red-dim:    rgba(255,82,82,0.12);
+    --blue:       #448aff;
+    --blue-dim:   rgba(68,138,255,0.12);
+
+    --text:       #e8f4ff;
+    --text2:      #7a9bbf;
+    --text3:      #3d5a78;
+
+    --sidebar-w:  230px;
+    --top-h:      52px;
+    --radius:     12px;
+    --radius-sm:  8px;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html, body { width:100%; height:100%; background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; font-size:14px; overflow:hidden; }
+
+/* ── LAYOUT ─────────────────────────────────────────── */
+.layout { display:flex; flex-direction:column; height:100vh; }
+
+/* ── TOPBAR ─────────────────────────────────────────── */
+.topbar {
+    height:var(--top-h); display:flex; align-items:center;
+    padding:0 18px; gap:14px; flex-shrink:0;
+    background:var(--bg2); border-bottom:1px solid var(--border);
+    z-index:100;
+}
+.t-logo {
+    font-family:'Syne',sans-serif; font-weight:800; font-size:1.05rem;
+    background:linear-gradient(120deg, var(--green), var(--teal));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+.t-spacer { flex:1; }
+.t-clock { font-family:'Syne',sans-serif; font-size:0.78rem; color:var(--text3); letter-spacing:1px; }
+
+/* ── BODY ROW ────────────────────────────────────────── */
+.body-row { display:flex; flex:1; overflow:hidden; }
+
+/* ── SIDEBAR ─────────────────────────────────────────── */
+.sidebar {
+    width:var(--sidebar-w); flex-shrink:0;
+    background:var(--bg2); border-right:1px solid var(--border);
+    display:flex; flex-direction:column; overflow:hidden;
+}
+
+.s-profile {
+    padding:16px 14px 14px;
+    border-bottom:1px solid var(--border);
+}
+.s-avatar {
+    width:40px; height:40px; border-radius:50%;
+    background:linear-gradient(135deg, var(--green-d), var(--teal));
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Syne',sans-serif; font-weight:800; font-size:1rem; color:#080e1a;
+    margin-bottom:9px;
+}
+.s-name     { font-family:'Syne',sans-serif; font-weight:700; font-size:0.88rem; color:var(--text); line-height:1.2; }
+.s-pos      { font-size:0.7rem; color:var(--text3); margin-top:2px; }
+.s-branch   { font-size:0.72rem; color:var(--teal); margin-top:5px; }
+.s-manager  { font-size:0.68rem; color:var(--text3); margin-top:2px; }
+
+.s-nav { flex:1; padding:10px 8px; overflow-y:auto; scrollbar-width:none; }
+.s-nav::-webkit-scrollbar { display:none; }
+
+.nav-item {
+    display:flex; align-items:center; gap:10px;
+    padding:10px 12px; border-radius:10px; cursor:pointer;
+    color:var(--text2); font-size:0.85rem; font-weight:500;
+    transition:all 0.18s; margin-bottom:2px; position:relative;
+    border:1px solid transparent;
+}
+.nav-item:hover { background:var(--surface); color:var(--text); }
+.nav-item.active {
+    background:var(--green-dim); color:var(--green);
+    border-color:rgba(0,230,118,0.15);
+}
+.nav-item.active::before {
+    content:''; position:absolute; left:-1px; top:25%; bottom:25%;
+    width:3px; border-radius:0 3px 3px 0;
+    background:var(--green);
+}
+.nav-icon { font-size:17px; width:20px; text-align:center; flex-shrink:0; }
+.nav-badge {
+    margin-left:auto; min-width:18px; height:18px;
+    background:var(--red); color:#fff;
+    font-size:0.62rem; font-weight:700; border-radius:99px;
+    display:flex; align-items:center; justify-content:center; padding:0 5px;
+}
+
+.s-footer { padding:10px 8px 12px; border-top:1px solid var(--border); }
+.mesai-box {
+    background:var(--green-dim); border:1px solid rgba(0,230,118,0.15);
+    border-radius:10px; padding:9px 12px; margin-bottom:8px; text-align:center;
+}
+.mesai-val  { font-family:'Syne',sans-serif; font-weight:800; font-size:1.15rem; color:var(--green); letter-spacing:2px; }
+.mesai-lbl  { font-size:0.62rem; color:var(--text3); text-transform:uppercase; letter-spacing:1px; margin-top:1px; }
+
+/* ── CONTENT ─────────────────────────────────────────── */
+.content { flex:1; overflow-y:auto; padding:18px; scrollbar-width:thin; scrollbar-color:var(--surface2) transparent; }
+.page { display:none; }
+.page.active { display:block; }
+
+/* ── BARKOD ŞERIDI ───────────────────────────────────── */
+.barcode-bar {
+    display:flex; align-items:center; gap:10px;
+    padding:11px 14px; border-radius:11px; margin-bottom:16px;
+    border:1.5px solid var(--border2); background:var(--bg3);
+    transition:border-color 0.25s, box-shadow 0.25s;
+    position:sticky; top:0; z-index:10;
+}
+.barcode-bar.mode-sale   { border-color:rgba(255,171,64,0.5);  box-shadow:0 0 20px rgba(255,171,64,0.08); }
+.barcode-bar.mode-stock  { border-color:rgba(0,188,212,0.5);   box-shadow:0 0 20px rgba(0,188,212,0.08); }
+.barcode-bar.mode-accept { border-color:rgba(0,230,118,0.5);   box-shadow:0 0 20px rgba(0,230,118,0.08); }
+.barcode-bar input {
+    flex:1; background:none; border:none; outline:none;
+    color:var(--text); font-size:0.92rem; font-family:'DM Sans',sans-serif;
+}
+.barcode-bar input::placeholder { color:var(--text3); }
+.b-dot {
+    width:8px; height:8px; border-radius:50%; flex-shrink:0;
+    animation:blink 1.4s ease infinite;
+}
+.mode-sale   .b-dot { background:var(--amber); }
+.mode-stock  .b-dot { background:var(--teal); }
+.mode-accept .b-dot { background:var(--green); }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.b-tag {
+    font-size:0.65rem; font-weight:700; padding:3px 8px;
+    border-radius:99px; text-transform:uppercase; letter-spacing:0.5px; flex-shrink:0;
+}
+.mode-sale   .b-tag { background:var(--amber-dim); color:var(--amber); }
+.mode-stock  .b-tag { background:var(--teal-dim);  color:var(--teal); }
+.mode-accept .b-tag { background:var(--green-dim); color:var(--green); }
+
+/* ── KART ────────────────────────────────────────────── */
+.card {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius); overflow:hidden; margin-bottom:14px;
+}
+.card-head {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:13px 16px; border-bottom:1px solid var(--border);
+}
+.card-title { font-family:'Syne',sans-serif; font-weight:700; font-size:0.87rem; }
+.card-body  { padding:14px 16px; }
+
+/* ── BUTONLAR ────────────────────────────────────────── */
+.btn {
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    padding:9px 16px; border-radius:var(--radius-sm); border:none; cursor:pointer;
+    font-size:0.83rem; font-weight:600; font-family:'DM Sans',sans-serif;
+    transition:all 0.18s; text-decoration:none; white-space:nowrap;
+}
+.btn-green  { background:linear-gradient(135deg,var(--green),var(--green-d)); color:#080e1a; box-shadow:0 4px 14px rgba(0,230,118,0.25); }
+.btn-green:hover  { filter:brightness(1.1); transform:translateY(-1px); }
+.btn-amber  { background:linear-gradient(135deg,var(--amber),#e8900a); color:#080e1a; }
+.btn-amber:hover  { filter:brightness(1.1); }
+.btn-ghost  { background:var(--surface2); color:var(--text2); border:1px solid var(--border2); }
+.btn-ghost:hover  { background:var(--bg3); color:var(--text); }
+.btn-red    { background:var(--red-dim); color:var(--red); border:1px solid rgba(255,82,82,0.2); }
+.btn-red:hover    { background:rgba(255,82,82,0.2); }
+.btn-sm     { padding:6px 11px; font-size:0.76rem; border-radius:7px; }
+.w-full     { width:100%; }
+
+/* ── BADGE ───────────────────────────────────────────── */
+.badge { display:inline-flex; align-items:center; padding:3px 8px; border-radius:99px; font-size:0.67rem; font-weight:600; }
+.badge-green { background:var(--green-dim); color:var(--green); }
+.badge-red   { background:var(--red-dim);   color:var(--red); }
+.badge-amber { background:var(--amber-dim); color:var(--amber); }
+.badge-teal  { background:var(--teal-dim);  color:var(--teal); }
+.badge-gray  { background:rgba(255,255,255,0.05); color:var(--text3); }
+
+/* ── FORM ────────────────────────────────────────────── */
+.form-ctrl {
+    width:100%; padding:9px 12px;
+    background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius-sm);
+    color:var(--text); font-size:0.86rem; font-family:'DM Sans',sans-serif; outline:none;
+    transition:border-color 0.2s;
+}
+.form-ctrl:focus { border-color:var(--green); }
+.form-ctrl::placeholder { color:var(--text3); }
+
+/* ── TABLE ───────────────────────────────────────────── */
+.table { width:100%; border-collapse:collapse; }
+.table th { padding:8px 12px; text-align:left; font-size:0.67rem; font-weight:700; color:var(--text3); text-transform:uppercase; letter-spacing:1.5px; border-bottom:1px solid var(--border); }
+.table td { padding:10px 12px; font-size:0.82rem; color:var(--text2); border-bottom:1px solid rgba(255,255,255,0.025); vertical-align:middle; }
+.table tr:hover td { background:rgba(255,255,255,0.015); }
+.table tr:last-child td { border-bottom:none; }
+
+/* ── ARAMA SONUÇLARI ─────────────────────────────────── */
+.search-results { margin-bottom:12px; max-height:200px; overflow-y:auto; }
+.search-item {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:9px 11px; background:var(--bg3); border-radius:8px; margin-bottom:4px;
+    cursor:pointer; transition:background 0.15s;
+}
+.search-item:hover { background:var(--surface2); }
+
+/* ── SEPET ───────────────────────────────────────────── */
+.cart-row {
+    display:flex; align-items:center; gap:10px;
+    padding:9px 12px; background:var(--bg3); border-radius:9px; margin-bottom:5px;
+}
+.cart-name { flex:1; }
+.cart-name .cn { font-weight:600; font-size:0.84rem; color:var(--text); }
+.cart-name .cs { font-size:0.68rem; color:var(--text3); margin-top:1px; }
+.qty-ctrl { display:flex; align-items:center; gap:5px; }
+.qty-btn {
+    width:26px; height:26px; border-radius:6px;
+    background:var(--surface2); border:1px solid var(--border2);
+    color:var(--text); cursor:pointer; font-size:15px;
+    display:flex; align-items:center; justify-content:center; transition:background 0.15s;
+}
+.qty-btn:hover { background:var(--surface); }
+.qty-n { min-width:26px; text-align:center; font-family:'Syne',sans-serif; font-weight:700; }
+.cart-price { font-weight:700; color:var(--amber); min-width:68px; text-align:right; font-size:0.88rem; }
+
+/* ── ÖDEME ───────────────────────────────────────────── */
+.pay-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:2px; }
+.pay-btn {
+    padding:13px 6px; border-radius:10px; border:none; cursor:pointer;
+    font-family:'Syne',sans-serif; font-weight:700; font-size:0.82rem;
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    transition:all 0.2s;
+}
+.pay-btn:hover { transform:translateY(-2px); filter:brightness(1.1); }
+.pay-cash  { background:linear-gradient(145deg,var(--green),var(--green-d)); color:#080e1a; box-shadow:0 4px 16px rgba(0,230,118,0.25); }
+.pay-card  { background:linear-gradient(145deg,var(--blue),#2b5bcc);        color:#fff; box-shadow:0 4px 16px rgba(68,138,255,0.25); }
+.pay-bank  { background:linear-gradient(145deg,var(--teal),#007a8a);        color:#fff; box-shadow:0 4px 16px rgba(0,188,212,0.25); }
+
+/* ── TOPLAM ──────────────────────────────────────────── */
+.total-card {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius); padding:14px 16px; margin-bottom:12px;
+}
+.total-row { display:flex; justify-content:space-between; align-items:center; padding:5px 0; font-size:0.84rem; color:var(--text2); }
+.total-final {
+    display:flex; justify-content:space-between; align-items:center;
+    padding-top:11px; margin-top:6px; border-top:1px solid var(--border);
+    font-family:'Syne',sans-serif; font-weight:800; font-size:1.2rem; color:var(--amber);
+}
+
+/* ── STOK BAR ────────────────────────────────────────── */
+.stock-bar { height:4px; border-radius:99px; background:var(--surface2); overflow:hidden; margin-top:5px; }
+.stock-fill { height:100%; border-radius:99px; transition:width 0.6s; }
+
+/* ── KABUL KARTI ─────────────────────────────────────── */
+.accept-card {
+    padding:11px 13px; background:var(--bg3); border-radius:10px; margin-bottom:7px;
+    border-left:3px solid var(--border2); transition:border-color 0.3s;
+}
+.accept-card.done   { border-left-color:var(--green); }
+.accept-card.short  { border-left-color:var(--red); }
+.accept-card.excess { border-left-color:var(--amber); }
+
+/* ── TOAST ───────────────────────────────────────────── */
+#toasts { position:fixed; bottom:18px; right:16px; z-index:999; display:flex; flex-direction:column; gap:7px; }
+.toast {
+    display:flex; align-items:center; gap:8px;
+    padding:10px 14px; border-radius:10px; font-size:0.82rem;
+    background:var(--surface2); border:1px solid var(--border2);
+    box-shadow:0 8px 32px rgba(0,0,0,0.5); min-width:220px;
+    animation:toastIn 0.3s ease;
+}
+.toast.s { border-left:3px solid var(--green); }
+.toast.e { border-left:3px solid var(--red); }
+.toast.i { border-left:3px solid var(--teal); }
+@keyframes toastIn { from{transform:translateX(16px);opacity:0} to{transform:translateX(0);opacity:1} }
+
+/* ── MISC ────────────────────────────────────────────── */
+.empty-state { display:flex; flex-direction:column; align-items:center; padding:36px 20px; color:var(--text3); text-align:center; }
+.empty-icon  { font-size:2.2rem; margin-bottom:10px; opacity:0.4; }
+.spinner     { width:20px; height:20px; border:2px solid var(--border2); border-top-color:var(--green); border-radius:50%; animation:spin 0.65s linear infinite; }
+@keyframes spin { to{transform:rotate(360deg)} }
+.progress-bar { height:6px; border-radius:99px; background:var(--surface2); overflow:hidden; }
+.progress-fill { height:100%; border-radius:99px; background:var(--green); transition:width 0.5s ease; }

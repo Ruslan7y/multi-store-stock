@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Şıkı</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+
+    <!-- ARKA: Login -->
+    <div class="login-page" id="loginPage">
+        <div class="lamp-light" id="lampLight"></div>
+
+        <div class="login-scene" id="loginScene">
+
+            <!-- Lamba -->
+            <div class="lamp-wrap" id="lampWrap" onclick="toggleLamp()">
+                <svg class="lamp-svg" viewBox="0 0 110 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Lamba ışık huzmesi -->
+                    <polygon id="lampBeam" points="28,72 82,72 95,130 15,130"
+                        fill="rgba(255,210,80,0)" style="transition:fill 0.5s"/>
+                    <!-- Abajur -->
+                    <ellipse cx="55" cy="48" rx="35" ry="8" fill="#5a3a1a" opacity="0.6"/>
+                    <path d="M20,48 Q28,75 35,75 L75,75 Q82,75 90,48 Z" fill="#8B5E2A"/>
+                    <path d="M22,50 Q30,73 36,73 L74,73 Q80,73 88,50 Z" fill="#a06c30"/>
+                    <!-- Abajur iç parlaması -->
+                    <path id="shadeGlow" d="M32,54 Q38,68 42,68 L68,68 Q72,68 78,54 Z"
+                        fill="rgba(255,200,80,0)" style="transition:fill 0.5s"/>
+                    <!-- Etek çizgisi -->
+                    <line x1="35" y1="75" x2="75" y2="75" stroke="#7a5020" stroke-width="2.5"/>
+                    <!-- Gövde / sap -->
+                    <rect x="51" y="75" width="8" height="55" rx="4" fill="#6b4820"/>
+                    <rect x="52" y="75" width="4" height="55" rx="2" fill="#7a5528"/>
+                    <!-- Taban -->
+                    <ellipse cx="55" cy="132" rx="22" ry="7" fill="#5a3a18"/>
+                    <ellipse cx="55" cy="130" rx="22" ry="6" fill="#7a5020"/>
+                    <ellipse cx="55" cy="129" rx="20" ry="5" fill="#8a6028"/>
+                    <!-- Yüz — gözler -->
+                    <circle id="eyeL" cx="44" cy="62" r="3.5" fill="#2a1a08"/>
+                    <circle id="eyeR" cx="66" cy="62" r="3.5" fill="#2a1a08"/>
+                    <!-- Uyku gözleri (lamba kapalı) -->
+                    <path id="sleepL" d="M41,62 Q44,59 47,62" stroke="#2a1a08" stroke-width="2"
+                        fill="none" stroke-linecap="round"/>
+                    <path id="sleepR" d="M63,62 Q66,59 69,62" stroke="#2a1a08" stroke-width="2"
+                        fill="none" stroke-linecap="round"/>
+                    <!-- Gülümseme -->
+                    <path id="lampSmile" d="M47,68 Q55,73 63,68" stroke="#2a1a08" stroke-width="2"
+                        fill="none" stroke-linecap="round"/>
+                    <!-- Ampul parlaması (lamba açıkken) -->
+                    <circle id="bulbGlow" cx="55" cy="78" r="5"
+                        fill="rgba(255,230,100,0)" style="transition:fill 0.4s, r 0.4s"/>
+                </svg>
+                <span class="lamp-hint" id="lampHint">Lambayı aç</span>
+            </div>
+
+            <!-- Login formu -->
+            <div class="login-card" id="loginCard">
+                <div class="dark-overlay"><span>🔒</span></div>
+                <h2>Hoş Geldiniz</h2>
+                <p class="sub">Şıkı · Giriş</p>
+                <input type="text"     placeholder="Kullanıcı Adı" id="username">
+                <input type="password" placeholder="Şifre"         id="password">
+                <button onclick="handleLogin()">Giriş Yap</button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Yanma canvas — tam ekran, kağıt + yazı buraya çiziliyor -->
+    <canvas id="burnCanvas"></canvas>
+
+    <!-- Duman canvas -->
+    <canvas id="smokeCanvas"></canvas>
+
+    <!-- Kıvılcım canvas -->
+    <canvas id="sparks"></canvas>
+
+</div>
+
+<script src="burn.js"></script>
+</body>
+</html>
